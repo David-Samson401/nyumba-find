@@ -40,10 +40,19 @@ type FilterBarProps = {
   search: string
 }
 
-function SelectChevron() {
+function SelectChevron({ active }: { active: boolean }) {
   return (
-    <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-400">
-      <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center gap-0.5 pr-2 text-gray-400">
+      {active && (
+        <svg className="h-3.5 w-3.5 text-blue-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fillRule="evenodd"
+            d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"
+            clipRule="evenodd"
+          />
+        </svg>
+      )}
+      <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path
           fillRule="evenodd"
           d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
@@ -57,8 +66,6 @@ function SelectChevron() {
 export default function FilterBar({ price, beds, water, sort, search }: FilterBarProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-
-  const hasFilters = !!(price || beds || water || sort || search)
 
   function updateParam(key: string, value: string) {
     const params = new URLSearchParams()
@@ -77,18 +84,12 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
     })
   }
 
-  function resetAll() {
-    startTransition(() => {
-      router.push('/')
-    })
-  }
-
   function selectClass(active: boolean) {
     const base =
-      'rounded-lg border bg-white py-2 pl-3 pr-8 text-sm text-gray-700 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-wait disabled:opacity-60 appearance-none'
+      'rounded-lg border py-2 pl-3 text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-wait disabled:opacity-60 appearance-none'
     return active
-      ? `${base} border-blue-500 ring-1 ring-blue-500/30`
-      : `${base} border-gray-300`
+      ? `${base} border-blue-500 bg-blue-50/30 text-blue-700 ring-1 ring-blue-500/20 pr-14`
+      : `${base} border-gray-300 bg-white text-gray-700 pr-8 hover:border-blue-300`
   }
 
   return (
@@ -105,7 +106,7 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <SelectChevron />
+        <SelectChevron active={!!price} />
       </div>
 
       <div className="relative">
@@ -120,7 +121,7 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <SelectChevron />
+        <SelectChevron active={!!beds} />
       </div>
 
       <div className="relative">
@@ -135,7 +136,7 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <SelectChevron />
+        <SelectChevron active={!!water} />
       </div>
 
       <div className="relative">
@@ -150,7 +151,7 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <SelectChevron />
+        <SelectChevron active={!!sort} />
       </div>
 
       {isPending && (
@@ -158,16 +159,6 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
         </svg>
-      )}
-
-      {hasFilters && (
-        <button
-          onClick={resetAll}
-          disabled={isPending}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60"
-        >
-          Reset filters
-        </button>
       )}
     </div>
   )

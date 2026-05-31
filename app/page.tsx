@@ -113,6 +113,50 @@ export default async function Home({
   // Determine if any filters are active
   const hasFilters = !!(waterFilter || searchQuery || priceFilter || bedsFilter || sortOrder)
 
+  // ── Filter chip labels & removal URL helper ────────────────────────────────
+
+  const PRICE_LABELS: Record<string, string> = {
+    under_15k: 'Under KES 15k',
+    '15k_30k': 'KES 15k – 30k',
+    '30k_50k': 'KES 30k – 50k',
+    '50k_plus': 'KES 50k+',
+  }
+  const BEDS_LABELS: Record<string, string> = {
+    '0': 'Bedsitter',
+    '1': '1 Bedroom',
+    '2': '2 Bedrooms',
+    '3+': '3+ Bedrooms',
+  }
+  const WATER_LABELS: Record<string, string> = {
+    constant: 'Constant water',
+    intermittent: 'Intermittent water',
+    none: 'No water',
+  }
+  const SORT_LABELS: Record<string, string> = {
+    price_asc: 'Price: Low → High',
+    price_desc: 'Price: High → Low',
+  }
+
+  function removeFilterUrl(key: string): string {
+    const params = new URLSearchParams()
+    if (searchQuery && key !== 'search') params.set('search', searchQuery)
+    if (waterFilter && key !== 'water') params.set('water', waterFilter)
+    if (priceFilter && key !== 'price') params.set('price', priceFilter)
+    if (bedsFilter && key !== 'beds') params.set('beds', bedsFilter)
+    if (sortOrder && key !== 'sort') params.set('sort', sortOrder)
+    const qs = params.toString()
+    return qs ? `/?${qs}` : '/'
+  }
+
+  type Chip = { key: string; label: string }
+
+  const chips: Chip[] = []
+  if (searchQuery) chips.push({ key: 'search', label: `"${searchQuery}"` })
+  if (priceFilter) chips.push({ key: 'price', label: PRICE_LABELS[priceFilter] ?? priceFilter })
+  if (bedsFilter) chips.push({ key: 'beds', label: BEDS_LABELS[bedsFilter] ?? bedsFilter })
+  if (waterFilter) chips.push({ key: 'water', label: WATER_LABELS[waterFilter] ?? waterFilter })
+  if (sortOrder) chips.push({ key: 'sort', label: SORT_LABELS[sortOrder] ?? sortOrder })
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* ── Navbar ── */}
@@ -132,23 +176,31 @@ export default async function Home({
       </header>
 
       {/* ── Hero section ── */}
-      <section className="relative bg-gradient-to-br from-blue-600 to-blue-800">
+      <section
+        className="relative bg-cover bg-center"
+        style={{
+          backgroundImage:
+            'url("https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=1200&q=80&fit=crop&auto=format")',
+        }}
+      >
+        {/* Dark overlay for text readability */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-900/80 via-blue-800/70 to-blue-900/80" />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M40 0H0v40' stroke='%23ffffff' stroke-width='0.3' fill='none' stroke-opacity='0.12'/%3E%3C/svg%3E")`,
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M40 0H0v40' stroke='%23ffffff' stroke-width='0.3' fill='none' stroke-opacity='0.08'/%3E%3C/svg%3E")`,
           }}
         />
-        <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
           <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
             Find Verified Rentals in Nairobi
           </h1>
-          <p className="mt-3 text-lg text-blue-100">
+          <p className="mt-1 text-lg text-white/80">
             Real photos. Real prices. No broker fees.
           </p>
 
           {/* Hero search bar */}
-          <form method="GET" action="/" className="mt-8 flex">
+          <form method="GET" action="/" className="mt-5 flex">
             {hiddenParams.map(([key, val]) => (
               <input key={key} type="hidden" name={key} value={val} />
             ))}
@@ -178,16 +230,39 @@ export default async function Home({
           </form>
 
           {/* Neighborhood pills */}
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {NEIGHBORHOODS.map((hood) => (
               <Link
                 key={hood}
                 href={`/?search=${encodeURIComponent(hood)}`}
-                className="rounded-full bg-white/20 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/30"
+                className="rounded-full bg-white/20 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/30 active:scale-95"
               >
                 {hood}
               </Link>
             ))}
+          </div>
+
+          {/* Search hint pills */}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <span className="text-xs text-white/60">Try:</span>
+            <Link
+              href="/?search=bedsitter+in+Kilimani"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 transition hover:bg-white/20"
+            >
+              bedsitter in Kilimani
+            </Link>
+            <Link
+              href="/?search=under+20k+near+Thika"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 transition hover:bg-white/20"
+            >
+              under 20k near Thika
+            </Link>
+            <Link
+              href="/?search=2+bedroom+Westlands"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 transition hover:bg-white/20"
+            >
+              2 bedroom Westlands
+            </Link>
           </div>
         </div>
       </section>
@@ -223,6 +298,24 @@ export default async function Home({
               search={searchQuery}
             />
           </div>
+
+          {/* Active filter chips */}
+          {chips.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {chips.map((chip) => (
+                <Link
+                  key={chip.key}
+                  href={removeFilterUrl(chip.key)}
+                  className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                >
+                  {chip.label}
+                  <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                  </svg>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -262,8 +355,8 @@ export default async function Home({
         {/* ── Listings grid ── */}
         {listings.length > 0 && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
+            {listings.map((listing, i) => (
+              <ListingCard key={listing.id} listing={listing} index={i} />
             ))}
           </div>
         )}
