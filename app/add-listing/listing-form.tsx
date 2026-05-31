@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import { createListing, type ListingFormState } from './actions'
 
@@ -156,6 +156,7 @@ function ThumbnailOverlay({
 export default function ListingForm() {
   // Server Action state — useActionState manages its own transition internally.
   const [state, formAction, pending] = useActionState(createListing, null)
+  const [, startTransition] = useTransition()
 
   // Image state
   const [previews, setPreviews] = useState<Preview[]>([])
@@ -270,7 +271,9 @@ export default function ListingForm() {
     formData.append('images', JSON.stringify(imageUrls))
 
     // formAction (from useActionState) handles its own startTransition internally.
-    formAction(formData)
+    startTransition(() => {
+      formAction(formData)
+    })
   }
 
   // ── Derived state ───────────────────────────────────────────────────────────
@@ -427,6 +430,31 @@ export default function ListingForm() {
                 placeholder="e.g. 2"
                 className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
+            </div>
+
+            {/* Distance to CBD */}
+            <div>
+              <label
+                htmlFor="distance_to_cbd_km"
+                className="block text-sm font-medium text-gray-700 mb-1.5"
+              >
+                Distance to CBD{' '}
+                <span className="font-normal text-gray-400">(optional)</span>
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  id="distance_to_cbd_km"
+                  name="distance_to_cbd_km"
+                  min={0}
+                  step={0.1}
+                  placeholder="e.g. 5.2"
+                  className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-4 pr-12 text-sm text-gray-900 placeholder-gray-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                />
+                <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-gray-400">
+                  km
+                </span>
+              </div>
             </div>
 
             {/* ── Photo upload ── */}

@@ -72,6 +72,7 @@
 
 import { supabase } from '@/lib/supabaseClient'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 
 export type ListingFormState = {
   success: boolean
@@ -97,9 +98,11 @@ export async function createListing(
   const location = (formData.get('location') as string)?.trim()
   const water_availability = formData.get('water_availability') as string
   const bedroomsRaw = formData.get('bedrooms') as string
+  const distanceRaw = (formData.get('distance_to_cbd_km') as string)?.trim()
 
   const price = parseInt(priceRaw, 10)
   const bedrooms = parseInt(bedroomsRaw, 10)
+  const distance_to_cbd_km = distanceRaw ? parseFloat(distanceRaw) : null
 
   // Validation
   if (!title || !location || !water_availability) {
@@ -113,6 +116,9 @@ export async function createListing(
   }
   if (!['constant', 'intermittent', 'none'].includes(water_availability)) {
     return { success: false, message: 'Invalid water availability value.' }
+  }
+  if (distance_to_cbd_km !== null && (isNaN(distance_to_cbd_km) || distance_to_cbd_km < 0)) {
+    return { success: false, message: 'Please enter a valid distance to CBD.' }
   }
 
   // Parse images from client
@@ -142,20 +148,25 @@ export async function createListing(
   }
 
   // Insert
-  const { error } = await supabase.from('listings').insert({
-    title,
-    price,
-    location,
-    water_availability,
-    bedrooms,
-    images: validImages,
-  })
+  const { data: inserted, error } = await supabase
+    .from('listings')
+    .insert({
+      title,
+      price,
+      location,
+      water_availability,
+      bedrooms,
+      distance_to_cbd_km,
+      images: validImages,
+    })
+    .select('id')
+    .single()
 
-  if (error) {
+  if (error || !inserted) {
     console.error('[createListing] Supabase error:', error)
-    return { success: false, message: `Could not save listing: ${error.message}` }
+    return { success: false, message: `Could not save listing: ${error?.message ?? 'Unknown error'}` }
   }
 
   revalidatePath('/')
-  return { success: true, message: '🎉 Listing added successfully!' }
+  redirect(`/listing/${inserted.id}`)
 }
