@@ -10,14 +10,24 @@ const OPTIONS = [
   { value: 'none', label: '🚫 None' },
 ]
 
-export default function WaterFilter({ current }: { current: string }) {
+export default function WaterFilter({
+  current,
+  search,
+}: {
+  current: string
+  search: string
+}) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function handleChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const value = e.target.value
+    const params = new URLSearchParams()
+    if (value) params.set('water', value)
+    if (search) params.set('search', search)
+    const qs = params.toString()
     startTransition(() => {
-      router.push(value ? `/?water=${value}` : '/')
+      router.push(qs ? `/?${qs}` : '/')
     })
   }
 
