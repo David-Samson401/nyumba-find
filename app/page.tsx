@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
 import ListingCard from '@/app/components/listing-card'
 import FilterBar from '@/app/components/filter-bar'
+import Sidebar from '@/app/components/sidebar'
 
 export const metadata: Metadata = {
   title: 'Find Verified Rentals in Nairobi — NyumbaFind',
@@ -161,11 +162,13 @@ export default async function Home({
     <div className="min-h-screen bg-gray-50">
       {/* ── Navbar ── */}
       <header className="sticky top-0 z-20 border-b border-gray-200/60 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link href="/" className="flex items-baseline gap-0.5">
-            <span className="text-xl font-bold text-blue-600">Nyumba</span>
-            <span className="text-xl font-bold text-gray-900">Find</span>
-          </Link>
+        <div className="flex items-center justify-between px-4 py-4 sm:px-6">          <div className="flex items-center gap-3">
+            <Sidebar />
+            <Link href="/" className="flex items-baseline gap-0.5">
+              <span className="text-xl font-bold text-blue-600">Nyumba</span>
+              <span className="text-xl font-bold text-gray-900">Find</span>
+            </Link>
+          </div>
           <Link
             href="/add-listing"
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
@@ -183,15 +186,15 @@ export default async function Home({
             'url("https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=1200&q=80&fit=crop&auto=format")',
         }}
       >
-        {/* Dark overlay for text readability */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-900/80 via-blue-800/70 to-blue-900/80" />
+        {/* Subtle overlay for text readability */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-900/45 via-blue-800/30 to-blue-900/45" />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M40 0H0v40' stroke='%23ffffff' stroke-width='0.3' fill='none' stroke-opacity='0.08'/%3E%3C/svg%3E")`,
           }}
         />
-        <div className="relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-4 py-6 text-center sm:px-6 sm:py-8">
           <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
             Find Verified Rentals in Nairobi
           </h1>
@@ -200,7 +203,7 @@ export default async function Home({
           </p>
 
           {/* Hero search bar */}
-          <form method="GET" action="/" className="mt-5 flex">
+          <form method="GET" action="/" className="mt-5 flex w-full justify-center">
             {hiddenParams.map(([key, val]) => (
               <input key={key} type="hidden" name={key} value={val} />
             ))}
@@ -230,7 +233,7 @@ export default async function Home({
           </form>
 
           {/* Neighborhood pills */}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             {NEIGHBORHOODS.map((hood) => (
               <Link
                 key={hood}
@@ -243,23 +246,23 @@ export default async function Home({
           </div>
 
           {/* Search hint pills */}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <span className="text-xs text-white/60">Try:</span>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <span className="py-1 text-xs text-white/40">Try:</span>
             <Link
               href="/?search=bedsitter+in+Kilimani"
-              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 transition hover:bg-white/20"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 transition hover:bg-white/20"
             >
               bedsitter in Kilimani
             </Link>
             <Link
               href="/?search=under+20k+near+Thika"
-              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 transition hover:bg-white/20"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 transition hover:bg-white/20"
             >
               under 20k near Thika
             </Link>
             <Link
               href="/?search=2+bedroom+Westlands"
-              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 transition hover:bg-white/20"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 transition hover:bg-white/20"
             >
               2 bedroom Westlands
             </Link>

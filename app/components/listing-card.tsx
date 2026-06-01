@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
+import { useSavedListings } from '@/app/hooks/useSavedListings'
 import type { Listing } from '@/app/page'
 
 const WATER_BADGE: Record<
@@ -59,7 +59,8 @@ export default function ListingCard({
   const validImages = (listing.images ?? []).filter(isValidStorageUrl)
   const heroImage = validImages[0] ?? null
   const photoCount = validImages.length
-  const [saved, setSaved] = useState(false)
+  const { isSaved, toggleSaved } = useSavedListings()
+  const saved = isSaved(listing.id)
 
   return (
     <>
@@ -216,7 +217,7 @@ export default function ListingCard({
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
-                setSaved(!saved)
+                toggleSaved(listing.id)
               }}
               className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium transition active:scale-90 ${
                 saved
