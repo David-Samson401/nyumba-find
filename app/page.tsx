@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabaseClient'
 import ListingCard from '@/app/components/listing-card'
 import FilterBar from '@/app/components/filter-bar'
 import Header from '@/app/components/header'
+import RippleButton from '@/app/components/ripple-button'
 
 export const metadata: Metadata = {
   title: 'Find Verified Rentals in Nairobi — NyumbaFind',
@@ -203,9 +204,10 @@ export default async function Home({
                 autoComplete="off"
                 className="w-full border-0 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 sm:px-5 sm:py-3.5"
               />
-              <button
+              <RippleButton
                 type="submit"
-                className="flex items-center justify-center gap-2 bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5 sm:py-3.5"
+                variant="primary"
+                className="flex items-center justify-center gap-2 px-4 py-3 text-sm sm:px-5 sm:py-3.5"
               >
                 <svg className="h-4 w-4 sm:hidden" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path
@@ -222,7 +224,7 @@ export default async function Home({
                   />
                 </svg>
                 <span className="hidden sm:inline">Search</span>
-              </button>
+              </RippleButton>
             </div>
           </form>
 

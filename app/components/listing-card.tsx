@@ -70,7 +70,7 @@ export default function ListingCard({
         <style>{`@keyframes fadeInUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}`}</style>
       )}
       <article
-        className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+        className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-400/15 hover:ring-2 hover:ring-blue-400"
         style={{
           animation: `fadeInUp 400ms ease-out forwards`,
           animationDelay: `${index * 80}ms`,

@@ -103,7 +103,7 @@ export default function SavedPage() {
           </p>
           <Link
             href="/"
-            className="mt-6 rounded-xl bg-blue-600 px-6 py-2.5 font-medium text-white transition hover:bg-blue-700"
+            className="mt-6 rounded-xl bg-blue-600 px-6 py-2.5 font-medium text-white transition-all duration-200 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98]"
           >
             Browse Listings
           </Link>

@@ -15,8 +15,8 @@ type IconButtonProps = {
 
 function IconButton({ href, label, badge, dark = true, children }: IconButtonProps) {
   const btnClass = dark
-    ? 'bg-white/15 text-white ring-1 ring-white/20 hover:bg-white/25 hover:ring-white/30'
-    : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-700'
+    ? 'bg-white/15 text-white ring-1 ring-white/20 hover:bg-white/25 hover:ring-white/30 hover:shadow-lg hover:shadow-white/10'
+    : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-blue-50 hover:ring-blue-300 hover:shadow-md hover:shadow-blue-400/20'
   const tooltipClass = dark
     ? 'bg-gray-900 text-white'
     : 'bg-gray-800 text-white'
@@ -123,7 +123,7 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
             ) : (
               <Link
                 href="/add-listing"
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98]"
               >
                 + Add Listing
               </Link>

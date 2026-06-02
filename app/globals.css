@@ -36,7 +36,28 @@ body {
   }
 }
 
+@keyframes fadeOutUp {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.page-exit {
+  position: absolute;
+  inset: 0;
+  animation: fadeOutUp 0.18s ease-in both;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .page-enter {
+  position: relative;
+  z-index: 2;
   animation: fadeInUp 0.22s cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
 
@@ -53,4 +74,21 @@ body {
 
 .chat-enter {
   animation: chatSlideIn 0.2s ease-out both;
+}
+
+@keyframes ripple {
+  0% {
+    width: 0;
+    height: 0;
+    opacity: 0.5;
+  }
+  100% {
+    width: 500px;
+    height: 500px;
+    opacity: 0;
+  }
+}
+
+.animate-ripple {
+  animation: ripple 0.6s ease-out forwards;
 }
