@@ -66,5 +66,10 @@ export function useSavedListings() {
     []
   )
 
-  return { savedIds, isSaved, toggleSaved, removeSaved }
+  const clearAll = useCallback(() => {
+    setSavedIds([])
+    persistSavedIds([])
+  }, [])
+
+  return { savedIds, isSaved, toggleSaved, removeSaved, clearAll }
 }

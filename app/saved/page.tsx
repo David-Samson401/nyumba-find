@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
 import { useSavedListings } from '@/app/hooks/useSavedListings'
@@ -8,28 +8,36 @@ import ListingCard from '@/app/components/listing-card'
 import type { Listing } from '@/app/page'
 
 export default function SavedPage() {
-  const { savedIds } = useSavedListings()
+  const { savedIds, clearAll } = useSavedListings()
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const isSignedIn = true // mock — replace with Supabase auth later
 
-  useEffect(() => {
-    async function fetchSaved() {
-      if (savedIds.length === 0) {
-        setListings([])
-        setLoading(false)
-        return
-      }
-      setLoading(true)
-      const { data } = await supabase
-        .from('listings')
-        .select('*')
-        .in('id', savedIds)
-      setListings((data ?? []) as Listing[])
+  const fetchSaved = useCallback(async () => {
+    if (savedIds.length === 0) {
+      setListings([])
       setLoading(false)
+      return
     }
-    fetchSaved()
+    setLoading(true)
+    const { data } = await supabase
+      .from('listings')
+      .select('*')
+      .in('id', savedIds)
+    setListings((data ?? []) as Listing[])
+    setLoading(false)
   }, [savedIds])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchSaved()
+  }, [fetchSaved])
+
+  function handleClearAll() {
+    if (typeof window !== 'undefined' && confirm('Are you sure you want to remove all saved listings?')) {
+      clearAll()
+    }
+  }
 
   if (!isSignedIn) {
     return (
@@ -48,8 +56,8 @@ export default function SavedPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
+      {/* Title row */}
+      <div className="flex items-start justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
             <svg className="h-6 w-6 text-red-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -59,30 +67,43 @@ export default function SavedPage() {
           </h1>
           <p className="mt-1 text-sm text-gray-500">Properties you&apos;ve bookmarked for later</p>
         </div>
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-gray-700"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
-          </svg>
-          Back to listings
-        </Link>
+        <div className="flex items-center gap-4">
+          {savedIds.length > 0 && (
+            <button
+              onClick={handleClearAll}
+              className="flex items-center gap-1.5 text-sm font-medium text-red-600 transition hover:text-red-700"
+            >
+              <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clipRule="evenodd" />
+              </svg>
+              Clear all saved
+            </button>
+          )}
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-gray-700"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
+            </svg>
+            Back to listings
+          </Link>
+        </div>
       </div>
 
       {/* Empty state */}
       {!loading && listings.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white py-20 text-center">
-          <svg className="mb-4 h-16 w-16 text-gray-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
+          <svg className="h-16 w-16 text-gray-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 0 0 1.075.676L10 15.082l5.925 2.844A.75.75 0 0 0 17 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0 0 10 2Z" clipRule="evenodd" />
           </svg>
-          <h2 className="text-lg font-semibold text-gray-900">No saved listings yet</h2>
+          <h2 className="mt-4 text-lg font-semibold text-gray-900">No saved listings yet</h2>
           <p className="mt-1 max-w-sm text-sm text-gray-500">
             Browse properties and click the heart icon to save them for later.
           </p>
           <Link
             href="/"
-            className="mt-6 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-6 rounded-xl bg-blue-600 px-6 py-2.5 font-medium text-white transition hover:bg-blue-700"
           >
             Browse Listings
           </Link>
@@ -91,7 +112,7 @@ export default function SavedPage() {
 
       {/* Loading skeleton */}
       {loading && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: Math.min(savedIds.length || 3, 6) }).map((_, i) => (
             <div key={i} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
               <div className="aspect-[4/3] w-full animate-pulse bg-gray-200" />
@@ -112,7 +133,7 @@ export default function SavedPage() {
 
       {/* Listings grid */}
       {!loading && listings.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {listings.map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))}
