@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
 import ListingCard from '@/app/components/listing-card'
 import FilterBar from '@/app/components/filter-bar'
-import Sidebar from '@/app/components/sidebar'
+import Header from '@/app/components/header'
 
 export const metadata: Metadata = {
   title: 'Find Verified Rentals in Nairobi — NyumbaFind',
@@ -159,46 +159,33 @@ export default async function Home({
   if (sortOrder) chips.push({ key: 'sort', label: SORT_LABELS[sortOrder] ?? sortOrder })
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       {/* ── Navbar ── */}
-      <header className="sticky top-0 z-20 border-b border-gray-200/60 bg-white/90 backdrop-blur-md">
-        <div className="flex items-center justify-between px-4 py-4 sm:px-6">          <div className="flex items-center gap-3">
-            <Sidebar />
-            <Link href="/" className="flex items-baseline gap-0.5">
-              <span className="text-xl font-bold text-blue-600">Nyumba</span>
-              <span className="text-xl font-bold text-gray-900">Find</span>
-            </Link>
-          </div>
-          <Link
-            href="/add-listing"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          >
-            + Add Listing
-          </Link>
-        </div>
-      </header>
+      <Header />
 
-      {/* ── Hero section ── */}
+      {/* ── Hero + filter background wrapper ── */}
       <section
-        className="relative bg-cover bg-center"
+        className="relative -mt-[57px] overflow-hidden rounded-b-[20px] bg-cover bg-center"
         style={{
           backgroundImage:
             'url("https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=1200&q=80&fit=crop&auto=format")',
         }}
       >
-        {/* Subtle overlay for text readability */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-900/45 via-blue-800/30 to-blue-900/45" />
+        {/* Subtle dark overlay for text readability */}
+        <div className="pointer-events-none absolute inset-0 bg-black/30" />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M40 0H0v40' stroke='%23ffffff' stroke-width='0.3' fill='none' stroke-opacity='0.08'/%3E%3C/svg%3E")`,
           }}
         />
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-4 py-6 text-center sm:px-6 sm:py-8">
-          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
+
+        {/* Hero content */}
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-4 pb-6 pt-[113px] text-center sm:px-6 sm:pb-8 sm:pt-[121px]">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl lg:text-5xl">
             Find Verified Rentals in Nairobi
           </h1>
-          <p className="mt-1 text-lg text-white/80">
+          <p className="mt-1 text-base text-white/80 sm:text-lg">
             Real photos. Real prices. No broker fees.
           </p>
 
@@ -207,46 +194,55 @@ export default async function Home({
             {hiddenParams.map(([key, val]) => (
               <input key={key} type="hidden" name={key} value={val} />
             ))}
-            <div className="flex w-full overflow-hidden rounded-2xl shadow-xl sm:max-w-xl">
+            <div className="flex w-full flex-col overflow-hidden rounded-2xl shadow-xl sm:max-w-xl sm:flex-row">
               <input
                 type="search"
                 name="search"
                 defaultValue={searchQuery}
                 placeholder="Search Thika, Kilimani, Westlands…"
                 autoComplete="off"
-                className="w-full border-0 bg-white px-5 py-3.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
+                className="w-full border-0 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 sm:px-5 sm:py-3.5"
               />
               <button
                 type="submit"
-                className="flex items-center gap-2 bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                className="flex items-center justify-center gap-2 bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5 sm:py-3.5"
               >
-                <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <svg className="h-4 w-4 sm:hidden" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path
                     fillRule="evenodd"
                     d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
                     clipRule="evenodd"
                   />
                 </svg>
-                Search
+                <svg className="hidden h-4 w-4 sm:inline" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path
+                    fillRule="evenodd"
+                    d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span className="hidden sm:inline">Search</span>
               </button>
             </div>
           </form>
 
           {/* Neighborhood pills */}
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {NEIGHBORHOODS.map((hood) => (
-              <Link
-                key={hood}
-                href={`/?search=${encodeURIComponent(hood)}`}
-                className="rounded-full bg-white/20 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/30 active:scale-95"
-              >
-                {hood}
-              </Link>
-            ))}
+          <div className="mt-4 w-full">
+            <div className="flex justify-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:justify-center" style={{ scrollbarWidth: 'none' }}>
+              {NEIGHBORHOODS.map((hood) => (
+                <Link
+                  key={hood}
+                  href={`/?search=${encodeURIComponent(hood)}`}
+                  className="shrink-0 rounded-full bg-white/20 px-3 py-1.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/30 active:scale-95 sm:px-4"
+                >
+                  {hood}
+                </Link>
+              ))}
+            </div>
           </div>
 
           {/* Search hint pills */}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-3 hidden flex-wrap items-center justify-center gap-2 sm:flex">
             <span className="py-1 text-xs text-white/40">Try:</span>
             <Link
               href="/?search=bedsitter+in+Kilimani"
@@ -268,59 +264,59 @@ export default async function Home({
             </Link>
           </div>
         </div>
-      </section>
 
-      {/* ── Filter bar (sticky) ── */}
-      <div className="sticky top-[65px] z-10 border-b border-gray-200 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
-                {listings.length} {listings.length === 1 ? 'property' : 'properties'}
-                {searchQuery && (
-                  <>
-                    {' '}
-                    &middot; &ldquo;{searchQuery}&rdquo;
-                  </>
+        {/* ── Filter bar — inside hero, sharing background, rounded bottom ── */}
+        <div className="relative z-10 mx-4 rounded-t-2xl bg-white/90 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-md sm:mx-6">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
+                  {listings.length} {listings.length === 1 ? 'property' : 'properties'}
+                  {searchQuery && (
+                    <>
+                      {' '}
+                      &middot; &ldquo;{searchQuery}&rdquo;
+                    </>
+                  )}
+                </span>
+                {hasFilters && (
+                  <Link
+                    href="/"
+                    className="text-sm text-blue-600 underline transition hover:text-blue-800"
+                  >
+                    Clear all
+                  </Link>
                 )}
-              </span>
-              {hasFilters && (
-                <Link
-                  href="/"
-                  className="text-sm text-blue-600 underline transition hover:text-blue-800"
-                >
-                  Clear all
-                </Link>
-              )}
+              </div>
+              <FilterBar
+                price={priceFilter}
+                beds={bedsFilter}
+                water={waterFilter}
+                sort={sortOrder}
+                search={searchQuery}
+              />
             </div>
-            <FilterBar
-              price={priceFilter}
-              beds={bedsFilter}
-              water={waterFilter}
-              sort={sortOrder}
-              search={searchQuery}
-            />
-          </div>
 
-          {/* Active filter chips */}
-          {chips.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {chips.map((chip) => (
-                <Link
-                  key={chip.key}
-                  href={removeFilterUrl(chip.key)}
-                  className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
-                >
-                  {chip.label}
-                  <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
-                  </svg>
-                </Link>
-              ))}
-            </div>
-          )}
+            {/* Active filter chips */}
+            {chips.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {chips.map((chip) => (
+                  <Link
+                    key={chip.key}
+                    href={removeFilterUrl(chip.key)}
+                    className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                  >
+                    {chip.label}
+                    <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                    </svg>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* ── Main content ── */}
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

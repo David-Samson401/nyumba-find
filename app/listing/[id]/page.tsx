@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import type { WaterAvailability } from '@/app/page'
-import Sidebar from '@/app/components/sidebar'
+import Header from '@/app/components/header'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -50,7 +50,8 @@ function timeAgo(dateString: string): string {
 }
 
 function isValidStorageUrl(url: unknown): url is string {
-  if (typeof url !== 'string' || url.length < 60) return false
+  if (typeof url !== 'string' || url.length < 20) return false
+  if (url.startsWith('https://') && url.length > 30) return true
   const afterPublic = url.split('/storage/v1/object/public/')[1]
   return typeof afterPublic === 'string' && afterPublic.includes('/')
 }
@@ -101,23 +102,7 @@ export default async function ListingDetailPage({
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Navbar */}
-      <header className="sticky top-0 z-20 border-b border-gray-200/60 bg-white/90 backdrop-blur-md">
-        <div className="flex items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Sidebar />
-            <Link href="/" className="flex items-baseline gap-0.5">
-              <span className="text-xl font-bold text-blue-600">Nyumba</span>
-              <span className="text-xl font-bold text-gray-900">Find</span>
-            </Link>
-          </div>
-          <Link
-            href="/add-listing"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-          >
-            + Add Listing
-          </Link>
-        </div>
-      </header>
+      <Header />
 
       {/* Back link */}
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">

@@ -86,14 +86,14 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
 
   function selectClass(active: boolean) {
     const base =
-      'rounded-lg border py-2 pl-3 text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-wait disabled:opacity-60 appearance-none'
+      'rounded-lg border py-1.5 pl-2.5 text-xs sm:py-2 sm:pl-3 sm:text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-wait disabled:opacity-60 appearance-none w-full'
     return active
-      ? `${base} border-blue-500 bg-blue-50/30 text-blue-700 ring-1 ring-blue-500/20 pr-14`
-      : `${base} border-gray-300 bg-white text-gray-700 pr-8 hover:border-blue-300`
+      ? `${base} border-blue-500 bg-blue-50/30 text-blue-700 ring-1 ring-blue-500/20 pr-12 sm:pr-14`
+      : `${base} border-gray-300 bg-white text-gray-700 pr-7 sm:pr-8 hover:border-blue-300`
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
       <div className="relative">
         <select
           value={price}

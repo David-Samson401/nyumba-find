@@ -1,10 +1,15 @@
 export default function Loading() {
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-20 border-b border-gray-200/60 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="h-7 w-32 animate-pulse rounded bg-gray-200" />
-          <div className="h-9 w-28 animate-pulse rounded-lg bg-gray-200" />
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/20 shadow-[0_1px_3px_rgba(0,0,0,0.2)] backdrop-blur-sm">
+        <div className="flex items-center justify-between px-4 py-4 sm:px-6">
+          <div className="h-7 w-32 animate-pulse rounded bg-white/20" />
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 animate-pulse rounded-full bg-white/20" />
+            <div className="h-9 w-9 animate-pulse rounded-full bg-white/20" />
+            <div className="h-9 w-9 animate-pulse rounded-full bg-white/20" />
+            <div className="ml-2 h-9 w-28 animate-pulse rounded-lg bg-white/30" />
+          </div>
         </div>
       </header>
 

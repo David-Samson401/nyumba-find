@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabaseClient'
 import { useSavedListings } from '@/app/hooks/useSavedListings'
 
@@ -18,6 +19,8 @@ export default function Sidebar() {
   const { savedIds, removeSaved } = useSavedListings()
   const [savedListings, setSavedListings] = useState<SavedListing[]>([])
   const [loadingSaved, setLoadingSaved] = useState(false)
+  const pathname = usePathname()
+  const isHome = pathname === '/'
 
   const fetchSavedListings = useCallback(async () => {
     if (savedIds.length === 0) {
@@ -92,30 +95,59 @@ export default function Sidebar() {
         {/* Navigation */}
         <nav className="shrink-0 border-b border-gray-100 px-5 py-3">
           <ul className="space-y-0.5">
-            <li>
-              <Link
-                href="/"
-                onClick={close}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100"
-              >
-                <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z" clipRule="evenodd" />
-                </svg>
-                Home
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/add-listing"
-                onClick={close}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100"
-              >
-                <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
-                </svg>
-                Add Listing
-              </Link>
-            </li>
+            {isHome ? (
+              <>
+                <li>
+                  <span className="flex items-center gap-3 rounded-lg bg-blue-50 px-3 py-2.5 text-sm font-semibold text-blue-700">
+                    <svg className="h-4 w-4 text-blue-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fillRule="evenodd" d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z" clipRule="evenodd" />
+                    </svg>
+                    Home
+                  </span>
+                </li>
+                <li>
+                  <Link
+                    href="/add-listing"
+                    onClick={close}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100"
+                  >
+                    <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+                    </svg>
+                    Add Listing
+                  </Link>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <Link
+                    href="/"
+                    onClick={close}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100"
+                  >
+                    <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
+                    </svg>
+                    Back to listings
+                  </Link>
+                </li>
+                {pathname.startsWith('/listing/') && (
+                  <li>
+                    <Link
+                      href="/add-listing"
+                      onClick={close}
+                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 active:bg-gray-100"
+                    >
+                      <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+                      </svg>
+                      Add Listing
+                    </Link>
+                  </li>
+                )}
+              </>
+            )}
           </ul>
         </nav>
 
@@ -199,6 +231,12 @@ export default function Sidebar() {
     </>
   )
 
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  )
+
   return (
     <>
       {/* Hamburger button — rendered inline in the navbar */}
@@ -222,7 +260,7 @@ export default function Sidebar() {
       </button>
 
       {/* Portal: renders overlay + panel at document.body level, avoiding header stacking context */}
-      {createPortal(sidebar, document.body)}
+      {mounted && createPortal(sidebar, document.body)}
     </>
   )
 }

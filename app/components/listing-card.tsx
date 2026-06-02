@@ -43,7 +43,8 @@ function timeAgo(dateString: string): string {
 }
 
 function isValidStorageUrl(url: unknown): url is string {
-  if (typeof url !== 'string' || url.length < 60) return false
+  if (typeof url !== 'string' || url.length < 20) return false
+  if (url.startsWith('https://') && url.length > 30) return true
   const afterPublic = url.split('/storage/v1/object/public/')[1]
   return typeof afterPublic === 'string' && afterPublic.includes('/')
 }
