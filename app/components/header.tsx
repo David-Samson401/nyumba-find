@@ -14,9 +14,19 @@ type IconButtonProps = {
 }
 
 function IconButton({ href, label, badge, dark = true, children }: IconButtonProps) {
-  const btnClass = dark
+  const pathname = usePathname()
+  const isActive = pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
+
+  const activeClass = dark
+    ? 'bg-white/25 text-white ring-white/40 ring-2'
+    : 'bg-blue-50 text-blue-600 ring-2 ring-blue-400 shadow-sm shadow-blue-400/10'
+
+  const baseBtnClass = dark
     ? 'bg-white/15 text-white ring-1 ring-white/20 hover:bg-white/25 hover:ring-white/30 hover:shadow-lg hover:shadow-white/10'
     : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-blue-50 hover:ring-blue-300 hover:shadow-md hover:shadow-blue-400/20'
+
+  const btnClass = isActive ? activeClass : baseBtnClass
+
   const tooltipClass = dark
     ? 'bg-gray-900 text-white'
     : 'bg-gray-800 text-white'
@@ -132,7 +142,7 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
           </div>
         </div>
 
-        {/* Mobile: collapsed menu trigger */}
+        {/* Mobile: avatar + add/back + hamburger */}
         <div ref={ref} className="flex items-center gap-2 md:hidden">
           {isBack ? (
             <Link
@@ -151,6 +161,7 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
               + Add
             </Link>
           )}
+          <UserDropdown />
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
@@ -190,12 +201,8 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
                 <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M2 3.75A.75.75 0 0 1 2.75 3h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 3.75Zm0 4.167a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Zm0 4.166a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Zm0 4.167a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Z" clipRule="evenodd" /></svg>
                 My adverts
               </Link>
-              <div className="border-t border-gray-100 pt-1 mt-1">
-                <Link href="/login" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                  <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.465 14.493a1.23 1.23 0 0 0 .41 1.412A9.957 9.957 0 0 0 10 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 0 0-13.074.003Z" /></svg>
-                  Sign In / Sign Up
-                </Link>
-              </div>
+              <div className="border-t border-gray-100" />
+              <UserDropdown collapsed onNavigate={() => setMobileOpen(false)} />
             </div>
           )}
         </div>

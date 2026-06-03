@@ -1,12 +1,31 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
 
-export default function UserDropdown() {
+const mockUser = {
+  name: 'John Doe',
+  email: 'john@example.com',
+  avatar: null as string | null,
+  initials: 'JD',
+}
+
+interface Props {
+  collapsed?: boolean
+  onNavigate?: () => void
+}
+
+export default function UserDropdown({ collapsed, onNavigate }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const loggedIn = false // TODO: replace with Supabase auth hook
+  const pathname = usePathname()
+  const isSignedIn = true
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -16,26 +35,69 @@ export default function UserDropdown() {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
+  function handleLogout() {
+    if (confirm('Log out?')) {
+      setOpen(false)
+      alert('Logged out')
+    }
+  }
+
   const items = [
     { label: 'My shop', href: '/dashboard', icon: StoreIcon },
-    { label: 'Feedback', href: '/feedback', icon: MessageCircleIcon },
-    { label: 'Performance', href: '/performance', icon: BarChartIcon },
-    { label: 'My balance', href: '/balance', icon: WalletIcon },
-    { label: 'Settings', href: '/settings', icon: SettingsIcon },
-    { label: 'Log out', href: '/logout', icon: LogOutIcon, danger: true },
+    { label: 'Feedback', href: '/profile?tab=feedback', icon: MessageCircleIcon },
+    { label: 'Performance', href: '/profile?tab=performance', icon: BarChartIcon },
+    { label: 'My balance', href: '/profile?tab=balance', icon: WalletIcon },
+    { label: 'Settings', href: '/profile?tab=settings', icon: SettingsIcon },
   ]
 
-  if (!loggedIn) {
+  if (!isSignedIn) {
+    if (collapsed) {
+      return (
+        <Link
+          href="/login"
+          onClick={onNavigate}
+          className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
+        >
+          <svg className="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.465 14.493a1.23 1.23 0 0 0 .41 1.412A9.957 9.957 0 0 0 10 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 0 0-13.074.003Z" />
+          </svg>
+          Sign In / Sign Up
+        </Link>
+      )
+    }
     return (
       <Link
         href="/login"
-        className="flex items-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50"
+        className="rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-200 transition hover:bg-gray-50"
       >
-        <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.465 14.493a1.23 1.23 0 0 0 .41 1.412A9.957 9.957 0 0 0 10 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 0 0-13.074.003Z" />
-        </svg>
         Sign In
       </Link>
+    )
+  }
+
+  if (collapsed) {
+    return (
+      <>
+        {items.map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            onClick={onNavigate}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
+          >
+            <item.icon />
+            {item.label}
+          </Link>
+        ))}
+        <div className="border-t border-gray-100" />
+        <button
+          onClick={() => { handleLogout(); onNavigate?.() }}
+          className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
+        >
+          <LogOutIcon />
+          Log out
+        </button>
+      </>
     )
   }
 
@@ -43,30 +105,60 @@ export default function UserDropdown() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white ring-2 ring-white transition hover:bg-blue-700"
+        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-sm font-bold text-white ring-2 ring-white transition hover:bg-blue-700"
         aria-label="Account menu"
       >
-        ND
+        {mockUser.avatar ? (
+          <img src={mockUser.avatar} alt={mockUser.name} className="h-full w-full object-cover" />
+        ) : (
+          mockUser.initials
+        )}
       </button>
-      {open && (
-        <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-200">
-          {items.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              className={`flex items-center gap-3 px-4 py-2.5 text-sm transition ${
-                item.danger
-                  ? 'text-red-600 hover:bg-red-50'
-                  : 'text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <item.icon />
-              {item.label}
-            </Link>
-          ))}
+
+      {/* Dropdown */}
+      <div
+        className={`absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-200 transition-all duration-150 ${
+          open ? 'scale-100 opacity-100' : 'pointer-events-none scale-95 opacity-0'
+        }`}
+      >
+        {/* User info header */}
+        <div className="mb-1 flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-sm font-bold text-white">
+            {mockUser.avatar ? (
+              <img src={mockUser.avatar} alt={mockUser.name} className="h-full w-full object-cover" />
+            ) : (
+              mockUser.initials
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-gray-900">{mockUser.name}</p>
+            <p className="truncate text-xs text-gray-500">{mockUser.email}</p>
+          </div>
         </div>
-      )}
+
+        {/* Menu items */}
+        {items.map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50"
+          >
+            <item.icon />
+            {item.label}
+          </Link>
+        ))}
+
+        {/* Separator + Log out */}
+        <div className="my-1 border-t border-gray-100" />
+        <button
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-red-600 transition hover:bg-red-50"
+        >
+          <LogOutIcon />
+          Log out
+        </button>
+      </div>
     </div>
   )
 }
