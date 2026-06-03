@@ -1,7 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useAuth } from '@/app/components/auth-provider'
+import { supabase } from '@/app/lib/supabase/client'
 import StatsCard from './components/stats-card'
 import ListingRow from './components/listing-row'
 
@@ -16,65 +18,48 @@ export interface DashboardListing {
   created_at: string
 }
 
-const MOCK_LISTINGS: DashboardListing[] = [
-  {
-    id: '1',
-    title: 'Modern 2BR Apartment in Kilimani',
-    location: 'Kilimani, Nairobi',
-    price: 45000,
-    status: 'available',
-    views_count: 342,
-    images: ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=200&h=200&fit=crop'],
-    created_at: '2026-05-15T00:00:00Z',
-  },
-  {
-    id: '2',
-    title: 'Spacious 3BR in Lavington Green',
-    location: 'Lavington, Nairobi',
-    price: 85000,
-    status: 'occupied',
-    views_count: 156,
-    images: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=200&h=200&fit=crop'],
-    created_at: '2026-05-01T00:00:00Z',
-  },
-  {
-    id: '3',
-    title: 'Cozy Bedsitter along Thika Road',
-    location: 'Roysambu, Nairobi',
-    price: 12000,
-    status: 'available',
-    views_count: 520,
-    images: ['https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=200&h=200&fit=crop'],
-    created_at: '2026-05-28T00:00:00Z',
-  },
-  {
-    id: '4',
-    title: '1BR Studio near JKUAT',
-    location: 'Juja, Kiambu',
-    price: 15500,
-    status: 'pending',
-    views_count: 89,
-    images: ['https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=200&h=200&fit=crop'],
-    created_at: '2026-05-30T00:00:00Z',
-  },
-  {
-    id: '5',
-    title: 'Luxury 4BR Villa in Karen',
-    location: 'Karen, Nairobi',
-    price: 250000,
-    status: 'available',
-    views_count: 210,
-    images: ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=200&h=200&fit=crop'],
-    created_at: '2026-04-20T00:00:00Z',
-  },
-]
-
-const MOCK_IS_SIGNED_IN = true
-
 export default function DashboardPage() {
-  const [listings] = useState<DashboardListing[]>(MOCK_LISTINGS)
+  const { user, isLoading: authLoading } = useAuth()
+  const [listings, setListings] = useState<DashboardListing[]>([])
+  const [listingsLoading, setListingsLoading] = useState(true)
 
-  if (!MOCK_IS_SIGNED_IN) {
+  useEffect(() => {
+    if (!user) return
+    ;(async () => {
+      const { data } = await supabase
+        .from('listings')
+        .select('*')
+        .eq('landlord_id', user.id)
+        .order('created_at', { ascending: false })
+
+      if (data) {
+        setListings(data as DashboardListing[])
+      }
+      setListingsLoading(false)
+    })()
+  }, [user])
+
+  if (authLoading || listingsLoading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 w-48 rounded-lg bg-gray-200" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="h-24 rounded-2xl bg-gray-200" />
+            <div className="h-24 rounded-2xl bg-gray-200" />
+            <div className="h-24 rounded-2xl bg-gray-200" />
+          </div>
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-20 rounded-2xl bg-gray-200" />
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-4">
         <svg className="mb-4 h-16 w-16 text-gray-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -82,7 +67,7 @@ export default function DashboardPage() {
         </svg>
         <h2 className="text-lg font-semibold text-gray-700">Please sign in to view your dashboard</h2>
         <Link
-          href="/"
+          href="/login"
           className="mt-4 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30"
         >
           Sign In

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { supabase } from '@/lib/supabaseClient'
+import { useAuth } from '@/app/components/auth-provider'
 import { createListing, type ListingFormState } from './actions'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -154,6 +155,7 @@ function ThumbnailOverlay({
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function ListingForm() {
+  const { user } = useAuth()
   // Server Action state — useActionState manages its own transition internally.
   const [state, formAction, pending] = useActionState(createListing, null)
   const [, startTransition] = useTransition()
@@ -269,6 +271,7 @@ export default function ListingForm() {
 
     // Append the resolved public URLs as a JSON array before dispatching.
     formData.append('images', JSON.stringify(imageUrls))
+    if (user?.id) formData.append('landlord_id', user.id)
 
     // formAction (from useActionState) handles its own startTransition internally.
     startTransition(() => {

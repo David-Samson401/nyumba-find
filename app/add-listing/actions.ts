@@ -123,6 +123,12 @@ export async function createListing(
 
   // Parse images from client
   const imagesRaw = formData.get('images') as string | null
+  const landlordId = (formData.get('landlord_id') as string)?.trim() || null
+
+  if (!landlordId) {
+    return { success: false, message: 'Authentication required. Please sign in.' }
+  }
+
   let images: string[] = []
   if (imagesRaw) {
     try {
@@ -158,6 +164,7 @@ export async function createListing(
       bedrooms,
       distance_to_cbd_km,
       images: validImages,
+      landlord_id: landlordId,
     })
     .select('id')
     .single()

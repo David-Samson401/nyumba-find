@@ -2,44 +2,69 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabaseClient'
-import { useSavedListings } from '@/app/hooks/useSavedListings'
+import { useAuth } from '@/app/components/auth-provider'
+import { supabase } from '@/app/lib/supabase/client'
 import ListingCard from '@/app/components/listing-card'
 import type { Listing } from '@/app/page'
 
 export default function SavedPage() {
-  const { savedIds, clearAll } = useSavedListings()
+  const { user, isLoading: authLoading } = useAuth()
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
-  const isSignedIn = true // mock — replace with Supabase auth later
 
   const fetchSaved = useCallback(async () => {
-    if (savedIds.length === 0) {
+    if (!user) return
+    setLoading(true)
+
+    const { data: saved } = await supabase
+      .from('saved_listings')
+      .select('listing_id')
+      .eq('user_id', user.id)
+
+    const ids = (saved ?? []).map((r) => r.listing_id)
+
+    if (ids.length === 0) {
       setListings([])
       setLoading(false)
       return
     }
-    setLoading(true)
+
     const { data } = await supabase
       .from('listings')
       .select('*')
-      .in('id', savedIds)
+      .in('id', ids)
+
     setListings((data ?? []) as Listing[])
     setLoading(false)
-  }, [savedIds])
+  }, [user])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchSaved()
-  }, [fetchSaved])
+    if (user) fetchSaved()
+  }, [fetchSaved, user])
 
-  function handleClearAll() {
-    if (typeof window !== 'undefined' && confirm('Are you sure you want to remove all saved listings?')) {
-      clearAll()
+  async function handleClearAll() {
+    if (!user) return
+    if (confirm('Are you sure you want to remove all saved listings?')) {
+      await supabase.from('saved_listings').delete().eq('user_id', user.id)
+      setListings([])
     }
   }
 
-  if (!isSignedIn) {
+  if (authLoading || loading) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-gray-200" />
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-72 animate-pulse rounded-2xl bg-gray-200" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
         <svg className="mb-4 h-16 w-16 text-gray-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

@@ -1,43 +1,32 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-
-const STORAGE_KEY = 'nyumba-saved-ids'
-
-function loadSavedIds(): string[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed: unknown = JSON.parse(raw)
-    if (Array.isArray(parsed)) return parsed.filter((v): v is string => typeof v === 'string')
-    return []
-  } catch {
-    return []
-  }
-}
-
-function persistSavedIds(ids: string[]) {
-  if (typeof window === 'undefined') return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(ids))
-}
+import { useAuth } from '@/app/components/auth-provider'
+import { supabase } from '@/app/lib/supabase/client'
 
 export function useSavedListings() {
-  const [savedIds, setSavedIds] = useState<string[]>(() => [])
+  const { user } = useAuth()
+  const [savedIds, setSavedIds] = useState<string[]>([])
+  const [hydrated, setHydrated] = useState(false)
 
-  // Hydrate from localStorage after mount (SSR-safe)
+  // Fetch saved IDs from Supabase
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSavedIds(loadSavedIds())
-
-    function onStorageChange(e: StorageEvent) {
-      if (e.key === STORAGE_KEY) {
-        setSavedIds(loadSavedIds())
-      }
+    if (!user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSavedIds([])
+      setHydrated(true)
+      return
     }
-    window.addEventListener('storage', onStorageChange)
-    return () => window.removeEventListener('storage', onStorageChange)
-  }, [])
+    ;(async () => {
+      const { data } = await supabase
+        .from('saved_listings')
+        .select('listing_id')
+        .eq('user_id', user.id)
+
+      setSavedIds((data ?? []).map((r) => r.listing_id))
+      setHydrated(true)
+    })()
+  }, [user])
 
   const isSaved = useCallback(
     (id: string) => savedIds.includes(id),
@@ -45,31 +34,37 @@ export function useSavedListings() {
   )
 
   const toggleSaved = useCallback(
-    (id: string) => {
-      setSavedIds((prev) => {
-        const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-        persistSavedIds(next)
-        return next
-      })
+    async (id: string) => {
+      if (!user) return
+      if (savedIds.includes(id)) {
+        setSavedIds((prev) => prev.filter((x) => x !== id))
+        await supabase
+          .from('saved_listings')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('listing_id', id)
+      } else {
+        setSavedIds((prev) => [...prev, id])
+        await supabase
+          .from('saved_listings')
+          .insert({ user_id: user.id, listing_id: id })
+      }
     },
-    []
+    [user, savedIds]
   )
 
   const removeSaved = useCallback(
     (id: string) => {
-      setSavedIds((prev) => {
-        const next = prev.filter((x) => x !== id)
-        persistSavedIds(next)
-        return next
-      })
+      toggleSaved(id)
     },
-    []
+    [toggleSaved]
   )
 
-  const clearAll = useCallback(() => {
+  const clearAll = useCallback(async () => {
+    if (!user) return
     setSavedIds([])
-    persistSavedIds([])
-  }, [])
+    await supabase.from('saved_listings').delete().eq('user_id', user.id)
+  }, [user])
 
-  return { savedIds, isSaved, toggleSaved, removeSaved, clearAll }
+  return { savedIds, isSaved, toggleSaved, removeSaved, clearAll, hydrated }
 }

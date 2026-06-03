@@ -2,6 +2,8 @@
 
 import { useSearchParams } from 'next/navigation'
 import { useState, useEffect } from 'react'
+import { useAuth } from '@/app/components/auth-provider'
+import { supabase } from '@/app/lib/supabase/client'
 
 const NEIGHBORHOODS = ['Kilimani', 'Westlands', 'Thika', 'Ruaka', 'South B', 'Juja', 'Lavington']
 
@@ -18,6 +20,7 @@ const RECENT_ACTIVITY = [
 ]
 
 export default function ProfilePage() {
+  const { user } = useAuth()
   const searchParams = useSearchParams()
   const tabFromUrl = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState(tabFromUrl || 'profile')
@@ -30,12 +33,58 @@ export default function ProfilePage() {
   // Profile state
   const [editMode, setEditMode] = useState(false)
   const [profile, setProfile] = useState({
-    name: 'John Doe',
-    email: 'john@example.com',
-    phone: '0712 345 678',
+    name: '',
+    email: user?.email || '',
+    phone: '',
     whatsapp: '',
     location: 'Kilimani',
   })
+
+  // Fetch profile from Supabase
+  useEffect(() => {
+    if (!user) return
+    ;(async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single()
+
+      if (data) {
+        setProfile({
+          name: data.full_name || user.user_metadata?.full_name || '',
+          email: data.email || user.email || '',
+          phone: data.phone || '',
+          whatsapp: data.whatsapp || '',
+          location: data.location || 'Kilimani',
+        })
+      } else {
+        setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '' }))
+      }
+    })()
+  }, [user])
+
+  const [saving, setSaving] = useState(false)
+
+  async function handleSaveProfile() {
+    if (!user) return
+    setSaving(true)
+    const { error } = await supabase.from('profiles').upsert({
+      id: user.id,
+      full_name: profile.name,
+      email: profile.email,
+      phone: profile.phone,
+      whatsapp: profile.whatsapp,
+      location: profile.location,
+      updated_at: new Date().toISOString(),
+    })
+    if (error) {
+      alert('Failed to save profile: ' + error.message)
+    } else {
+      setEditMode(false)
+    }
+    setSaving(false)
+  }
 
   // Settings state
   const [emailNotifications, setEmailNotifications] = useState(true)
@@ -49,6 +98,14 @@ export default function ProfilePage() {
   const [hoverRating, setHoverRating] = useState(0)
   const [feedbackText, setFeedbackText] = useState('')
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false)
+
+  const profileInitials = profile.name
+    ? profile.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+    : user?.email?.split('@')[0]?.slice(0, 2).toUpperCase() || 'U'
+
+  const memberSince = user?.created_at
+    ? `Member since ${new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+    : ''
 
   const tabs = [
     { key: 'profile', label: 'Profile Info' },
@@ -65,7 +122,7 @@ export default function ProfilePage() {
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
           <div className="relative group">
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-2xl font-bold text-white">
-              JD
+              {profileInitials}
             </div>
             <div className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/30 opacity-0 transition-opacity group-hover:opacity-100">
               <svg className="h-6 w-6 text-white" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -76,7 +133,7 @@ export default function ProfilePage() {
           <div className="flex-1 text-center sm:text-left">
             <h1 className="text-xl font-bold text-gray-900">{profile.name}</h1>
             <p className="text-sm text-gray-500">{profile.email}</p>
-            <p className="mt-0.5 text-sm text-gray-400">Member since May 2026</p>
+            <p className="mt-0.5 text-sm text-gray-400">{memberSince}</p>
           </div>
           <button
             onClick={() => setActiveTab('profile')}
@@ -115,7 +172,7 @@ export default function ProfilePage() {
             <div className="flex flex-col items-center gap-3 pb-6">
               <div className="relative group">
                 <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-3xl font-bold text-white">
-                  JD
+                  {profileInitials}
                 </div>
                 <div className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/30 opacity-0 transition-opacity group-hover:opacity-100">
                   <svg className="h-8 w-8 text-white" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -206,10 +263,11 @@ export default function ProfilePage() {
               {editMode ? (
                 <>
                   <button
-                    onClick={() => { setEditMode(false); alert('Profile saved!') }}
-                    className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30"
+                    onClick={handleSaveProfile}
+                    disabled={saving}
+                    className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30 disabled:opacity-50"
                   >
-                    Save Changes
+                    {saving ? 'Saving...' : 'Save Changes'}
                   </button>
                   <button
                     onClick={() => setEditMode(false)}

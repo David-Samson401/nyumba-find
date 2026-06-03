@@ -3,13 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
-
-const mockUser = {
-  name: 'John Doe',
-  email: 'john@example.com',
-  avatar: null as string | null,
-  initials: 'JD',
-}
+import { useAuth } from '@/app/components/auth-provider'
 
 interface Props {
   collapsed?: boolean
@@ -17,10 +11,11 @@ interface Props {
 }
 
 export default function UserDropdown({ collapsed, onNavigate }: Props) {
+  const { user, isLoading, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
-  const isSignedIn = true
+  const isSignedIn = !!user
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -35,10 +30,10 @@ export default function UserDropdown({ collapsed, onNavigate }: Props) {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
-  function handleLogout() {
+  async function handleLogout() {
     if (confirm('Log out?')) {
       setOpen(false)
-      alert('Logged out')
+      await signOut()
     }
   }
 
@@ -101,6 +96,14 @@ export default function UserDropdown({ collapsed, onNavigate }: Props) {
     )
   }
 
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User'
+  const initials = displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
+  const avatarUrl = user?.user_metadata?.avatar_url || null
+
+  if (isLoading) {
+    return <div className="h-9 w-9 animate-pulse rounded-full bg-gray-200 ring-2 ring-white" />
+  }
+
   return (
     <div ref={ref} className="relative">
       <button
@@ -108,10 +111,10 @@ export default function UserDropdown({ collapsed, onNavigate }: Props) {
         className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-sm font-bold text-white ring-2 ring-white transition hover:bg-blue-700"
         aria-label="Account menu"
       >
-        {mockUser.avatar ? (
-          <img src={mockUser.avatar} alt={mockUser.name} className="h-full w-full object-cover" />
+        {avatarUrl ? (
+          <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
         ) : (
-          mockUser.initials
+          initials
         )}
       </button>
 
@@ -124,15 +127,15 @@ export default function UserDropdown({ collapsed, onNavigate }: Props) {
         {/* User info header */}
         <div className="mb-1 flex items-center gap-3 border-b border-gray-100 px-4 py-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-sm font-bold text-white">
-            {mockUser.avatar ? (
-              <img src={mockUser.avatar} alt={mockUser.name} className="h-full w-full object-cover" />
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
             ) : (
-              mockUser.initials
+              initials
             )}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gray-900">{mockUser.name}</p>
-            <p className="truncate text-xs text-gray-500">{mockUser.email}</p>
+            <p className="truncate text-sm font-semibold text-gray-900">{displayName}</p>
+            <p className="truncate text-xs text-gray-500">{user?.email}</p>
           </div>
         </div>
 
