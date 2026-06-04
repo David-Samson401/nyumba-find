@@ -17,19 +17,26 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
 
-    if (signInError) {
-      setError(signInError.message)
+      if (signInError) {
+        setError(signInError.message)
+        setLoading(false)
+        return
+      }
+
+      router.push('/dashboard')
+      router.refresh()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Network error. Please check your connection and try again.'
+      setError(message)
       setLoading(false)
-      return
+      console.error('[Login] signInWithPassword failed:', err)
     }
-
-    router.push('/dashboard')
-    router.refresh()
   }
 
   return (
