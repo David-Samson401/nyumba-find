@@ -22,6 +22,7 @@ const RECENT_ACTIVITY = [
 export default function ProfilePage() {
   const { user, isLoading } = useAuth()
   const router = useRouter()
+  const [mounted, setMounted] = useState(false)
   const searchParams = useSearchParams()
   const tabFromUrl = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState(tabFromUrl || 'profile')
@@ -30,6 +31,10 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (tabFromUrl) setActiveTab(tabFromUrl)
   }, [tabFromUrl])
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   // Profile state
   const [editMode, setEditMode] = useState(false)
@@ -42,14 +47,32 @@ export default function ProfilePage() {
   })
 
   // Fetch profile from Supabase
+  const [profileLoading, setProfileLoading] = useState(true)
   useEffect(() => {
-    if (!user) return
+    if (!user || isLoading) return
+
+    let cancelled = false
     ;(async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, full_name, email, phone, whatsapp, location')
         .eq('id', user.id)
-        .single()
+        .maybeSingle()
+
+      if (cancelled) return
+
+      if (error) {
+        const code = (error as { code?: string }).code
+        if (code === 'PGRST116') {
+          // No rows — expected for new users, will auto-create on save
+          setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '', email: user.email || '' }))
+        } else {
+          console.error('[Profile] fetch error:', error.message, error)
+          setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '' }))
+        }
+        setProfileLoading(false)
+        return
+      }
 
       if (data) {
         setProfile({
@@ -60,10 +83,13 @@ export default function ProfilePage() {
           location: data.location || 'Kilimani',
         })
       } else {
-        setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '' }))
+        setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '', email: user.email || '' }))
       }
+      setProfileLoading(false)
     })()
-  }, [user])
+
+    return () => { cancelled = true }
+  }, [user?.id, isLoading])
 
   const [saving, setSaving] = useState(false)
 
@@ -124,7 +150,7 @@ export default function ProfilePage() {
         <p className="mt-1 text-sm text-gray-500">Manage your profile, settings, and preferences</p>
       </div>
 
-      {isLoading ? (
+      {!mounted || isLoading ? (
         <div className="flex min-h-[40vh] items-center justify-center">
           <svg className="h-8 w-8 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -132,7 +158,8 @@ export default function ProfilePage() {
           </svg>
         </div>
       ) : !user ? (
-        <div className="rounded-2xl bg-white p-12 text-center ring-1 ring-gray-200">
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <div className="rounded-2xl bg-white p-12 text-center ring-1 ring-gray-200">
           <svg className="mx-auto mb-3 h-12 w-12 text-gray-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.465 14.493a1.23 1.23 0 0 0 .41 1.412A9.957 9.957 0 0 0 10 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 0 0-13.074.003Z" />
           </svg>
@@ -145,8 +172,9 @@ export default function ProfilePage() {
             Sign In
           </button>
         </div>
+        </div>
       ) : (
-      <>
+      <div>
       {/* Profile card header */}
       <div className="mb-6 rounded-2xl bg-white p-6 ring-1 ring-gray-200">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
@@ -541,7 +569,7 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
-      </>
+      </div>
       )}
     </div>
   )
