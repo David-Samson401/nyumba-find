@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/app/components/auth-provider'
 import { supabase } from '@/app/lib/supabase/client'
+import { deleteUserAccount } from './actions'
 
 const NEIGHBORHOODS = ['Kilimani', 'Westlands', 'Thika', 'Ruaka', 'South B', 'Juja', 'Lavington']
 
@@ -499,7 +500,18 @@ export default function ProfilePage() {
             <h3 className="text-lg font-semibold text-red-600">Danger Zone</h3>
             <p className="mt-1 text-sm text-gray-600">Once you delete your account, there is no going back. Please be certain.</p>
             <button
-              onClick={() => { if (confirm('Are you sure? This will permanently delete your account and all listings. This cannot be undone.')) alert('Account deletion requested') }}
+              onClick={async () => {
+                if (!confirm('Are you sure? This will permanently delete your account and all listings. This cannot be undone.')) return
+                try {
+                  const { data: { session } } = await supabase.auth.getSession()
+                  if (!session) return
+                  await deleteUserAccount(session.access_token)
+                  await supabase.auth.signOut()
+                  router.push('/')
+                } catch (err) {
+                  alert(err instanceof Error ? err.message : 'Failed to delete account')
+                }
+              }}
               className="mt-4 rounded-xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
             >
               Delete Account

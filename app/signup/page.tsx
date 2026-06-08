@@ -34,6 +34,7 @@ export default function SignupPage() {
       password,
       options: {
         data: { full_name: name },
+        emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : undefined,
       },
     })
 

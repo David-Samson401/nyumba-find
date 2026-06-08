@@ -26,7 +26,11 @@ function LoginForm() {
       })
 
       if (signInError) {
-        setError(signInError.message)
+        if (signInError.message.includes('Email not confirmed')) {
+          setError('Please verify your email first. Check your inbox for the confirmation link.')
+        } else {
+          setError(signInError.message)
+        }
         setLoading(false)
         return
       }
