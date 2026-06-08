@@ -161,7 +161,7 @@ export default async function Home({
   if (sortOrder) chips.push({ key: 'sort', label: SORT_LABELS[sortOrder] ?? sortOrder })
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#f8f9fb]">
       {/* ── Navbar ── */}
       <Header />
 

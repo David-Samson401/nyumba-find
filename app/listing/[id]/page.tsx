@@ -102,7 +102,7 @@ export default async function ListingDetailPage({
   const heroImage = validImages[0] ?? null
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f8f9fb]">
       {/* Navbar */}
       <Header />
 
