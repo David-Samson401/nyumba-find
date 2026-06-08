@@ -96,13 +96,9 @@ function LoginForm() {
         </form>
 
         <div className="mt-6 text-center text-sm">
-          <button
-            type="button"
-            onClick={() => alert('Password reset coming soon')}
-            className="text-blue-600 hover:text-blue-700"
-          >
+          <Link href="/forgot-password" className="text-blue-600 hover:text-blue-700">
             Forgot password?
-          </button>
+          </Link>
         </div>
 
         <p className="mt-4 text-center text-sm text-gray-500">
