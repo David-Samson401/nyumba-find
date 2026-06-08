@@ -1,16 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
 import { useRouter } from 'next/navigation'
 import ConversationSidebar from './components/conversation-sidebar'
 import ChatThread from './components/chat-thread'
 
-export default function MessagesPage() {
+function MessagesContent() {
   const { user, isLoading } = useAuth()
   const router = useRouter()
-  const [activeId, setActiveId] = useState('conv_1')
-  const [showSidebar, setShowSidebar] = useState(true)
+  const searchParams = useSearchParams()
+  const convFromUrl = searchParams.get('c')
+  const [activeId, setActiveId] = useState(convFromUrl || '')
+  const [showSidebar, setShowSidebar] = useState(!convFromUrl)
 
   function handleSelect(id: string) {
     setActiveId(id)
@@ -68,11 +71,29 @@ export default function MessagesPage() {
         />
       </div>
       <div className={`${showSidebar ? 'hidden' : 'flex'} sm:flex flex-1 flex-col overflow-hidden`}>
-        <ChatThread
-          conversationId={activeId}
-          onMobileBack={handleMobileBack}
-        />
+        {activeId ? (
+          <ChatThread
+            conversationId={activeId}
+            onMobileBack={handleMobileBack}
+          />
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center bg-white sm:rounded-r-2xl">
+            <svg className="mb-3 h-12 w-12 text-gray-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M3.43 2.524A41.29 41.29 0 0 1 10 2c2.236 0 4.43.18 6.57.524 1.437.231 2.43 1.49 2.43 2.902v5.148c0 1.413-.993 2.67-2.43 2.902a41.202 41.202 0 0 1-5.183.501.78.78 0 0 0-.528.224l-3.579 3.58A.75.75 0 0 1 6 15.25v-3.443a41.033 41.033 0 0 1-2.57-.33C1.993 11.244 1 9.987 1 8.573V5.426c0-1.413.993-2.67 2.43-2.902Z" clipRule="evenodd" />
+            </svg>
+            <p className="text-sm font-medium text-gray-500">Select a conversation</p>
+            <p className="mt-1 text-xs text-gray-400">Choose a chat from the sidebar to get started</p>
+          </div>
+        )}
       </div>
     </div>
+  )
+}
+
+export default function MessagesPage() {
+  return (
+    <Suspense>
+      <MessagesContent />
+    </Suspense>
   )
 }

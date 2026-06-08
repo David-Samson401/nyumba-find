@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { createServerClient } from '@/app/lib/supabase/server'
 import type { WaterAvailability } from '@/app/page'
 import Header from '@/app/components/header'
+import ContactLandlordButton from './contact-button'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -189,6 +190,11 @@ export default async function ListingDetailPage({
                   💧 {badge.label}
                 </span>
               </div>
+            </div>
+
+            {/* Contact button */}
+            <div className="mt-6 flex border-t border-gray-100 pt-6">
+              <ContactLandlordButton listingId={typed.id} />
             </div>
 
             {/* Footer meta */}

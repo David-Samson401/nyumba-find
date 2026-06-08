@@ -3,23 +3,16 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import RippleButton from '@/app/components/ripple-button'
-import { MOCK_CONVERSATIONS, type Message } from '../mock-data'
+import { supabase } from '@/app/lib/supabase/client'
+import { useAuth } from '@/app/components/auth-provider'
+import { getMessages, sendMessage, type Message } from '../actions'
 
-function timeFmt(d: Date): string {
+function timeFmt(dateStr: string): string {
+  const d = new Date(dateStr)
   const h = d.getHours()
   const m = d.getMinutes().toString().padStart(2, '0')
   const ampm = h >= 12 ? 'PM' : 'AM'
   return `${h % 12 || 12}:${m} ${ampm}`
-}
-
-function isSameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
-}
-
-function dateLabel(d: Date, prev?: Date): string | null {
-  if (!prev) return 'Today'
-  if (!isSameDay(d, prev)) return 'Older messages'
-  return null
 }
 
 interface Props {
@@ -28,55 +21,65 @@ interface Props {
 }
 
 export default function ChatThread({ conversationId, onMobileBack }: Props) {
-  const conv = MOCK_CONVERSATIONS.find((c) => c.id === conversationId)
-  const [messages, setMessages] = useState<Message[]>(conv?.messages ?? [])
+  const { user } = useAuth()
+  const [messages, setMessages] = useState<Message[]>([])
+  const [loading, setLoading] = useState(true)
   const [newMsg, setNewMsg] = useState('')
+  const [sending, setSending] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const chatRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMessages(conv?.messages ?? [])
+    if (!user) return
+    let cancelled = false
+    setLoading(true)
     setNewMsg('')
-    const el = chatRef.current
-    if (el) {
-      el.classList.remove('chat-enter')
-      void el.offsetWidth
-      el.classList.add('chat-enter')
-    }
-  }, [conversationId, conv?.messages])
+    ;(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        setLoading(false)
+        return
+      }
+      const data = await getMessages(conversationId, user.id, session.access_token)
+      if (!cancelled) {
+        setMessages(data)
+        setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [conversationId, user])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  if (!conv) return null
-
-  function send() {
+  async function handleSend() {
     const trimmed = newMsg.trim()
-    if (!trimmed) return
-    const msg: Message = {
-      id: `m${Date.now()}`,
-      senderId: 'me',
-      senderName: 'You',
-      content: trimmed,
-      timestamp: new Date(),
-      isMe: true,
+    if (!trimmed || sending) return
+    setSending(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session || !user) return
+      await sendMessage(conversationId, trimmed, user.id, session.access_token)
+      setNewMsg('')
+      const updated = await getMessages(conversationId, user.id, session.access_token)
+      setMessages(updated)
+    } catch (err) {
+      console.error('[ChatThread] send error:', err)
     }
-    setMessages((prev) => [...prev, msg])
-    setNewMsg('')
+    setSending(false)
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      send()
+      handleSend()
     }
   }
 
+  const hasMessages = messages.length > 0
+
   return (
-    <div ref={chatRef} className="flex h-full flex-col bg-white sm:rounded-r-2xl chat-enter">
-      {/* Chat header — sticky */}
+    <div className="flex h-full flex-col bg-white sm:rounded-r-2xl">
       <div className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3">
         <button onClick={onMobileBack} className="sm:hidden text-gray-400 hover:text-gray-600" aria-label="Back to conversations">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
@@ -85,41 +88,53 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
         </Link>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
-          {conv.participantName.charAt(0)}
+          <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M3.43 2.524A41.29 41.29 0 0 1 10 2c2.236 0 4.43.18 6.57.524 1.437.231 2.43 1.49 2.43 2.902v5.148c0 1.413-.993 2.67-2.43 2.902a41.202 41.202 0 0 1-5.183.501.78.78 0 0 0-.528.224l-3.579 3.58A.75.75 0 0 1 6 15.25v-3.443a41.033 41.033 0 0 1-2.57-.33C1.993 11.244 1 9.987 1 8.573V5.426c0-1.413.993-2.67 2.43-2.902Z" clipRule="evenodd" />
+          </svg>
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-gray-900">{conv.participantName}</p>
-          <p className="truncate text-xs text-gray-500">Re: {conv.listingTitle}</p>
+          <p className="text-sm font-semibold text-gray-900">Conversation</p>
+          <p className="truncate text-xs text-gray-500">Messages</p>
         </div>
       </div>
 
-      {/* Messages area — scrollable */}
       <div className="flex-1 overflow-y-auto px-4 py-4">
-        {messages.map((msg, i) => (
-          <div key={msg.id}>
-            {dateLabel(msg.timestamp, i > 0 ? messages[i - 1].timestamp : undefined) && (
-              <p className="my-4 text-center text-xs text-gray-400">── {dateLabel(msg.timestamp, i > 0 ? messages[i - 1].timestamp : undefined)} ──</p>
-            )}
-            <div className={`mb-3 flex ${msg.isMe ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[75%] ${msg.isMe ? 'order-1' : ''}`}>
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <svg className="h-6 w-6 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+          </div>
+        ) : !hasMessages ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <svg className="mb-3 h-10 w-10 text-gray-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M3.43 2.524A41.29 41.29 0 0 1 10 2c2.236 0 4.43.18 6.57.524 1.437.231 2.43 1.49 2.43 2.902v5.148c0 1.413-.993 2.67-2.43 2.902a41.202 41.202 0 0 1-5.183.501.78.78 0 0 0-.528.224l-3.579 3.58A.75.75 0 0 1 6 15.25v-3.443a41.033 41.033 0 0 1-2.57-.33C1.993 11.244 1 9.987 1 8.573V5.426c0-1.413.993-2.67 2.43-2.902Z" clipRule="evenodd" />
+            </svg>
+            <p className="text-sm text-gray-500">No messages yet</p>
+            <p className="mt-1 text-xs text-gray-400">Send a message to start the conversation</p>
+          </div>
+        ) : (
+          messages.map((msg) => (
+            <div key={msg.id} className={`mb-3 flex ${msg.is_me ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[75%] ${msg.is_me ? 'order-1' : ''}`}>
                 <div className={`rounded-2xl px-4 py-2.5 text-sm ${
-                  msg.isMe
+                  msg.is_me
                     ? 'rounded-br-sm bg-blue-600 text-white'
                     : 'rounded-bl-sm bg-gray-100 text-gray-900'
                 }`}>
                   {msg.content}
                 </div>
-                <p className={`mt-0.5 text-[11px] text-gray-400 ${msg.isMe ? 'text-right' : ''}`}>
-                  {timeFmt(msg.timestamp)}
+                <p className={`mt-0.5 text-[11px] text-gray-400 ${msg.is_me ? 'text-right' : ''}`}>
+                  {timeFmt(msg.created_at)}
                 </p>
               </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
         <div ref={bottomRef} />
       </div>
 
-      {/* Input area — fixed at bottom */}
       <div className="flex shrink-0 items-end gap-2 border-t border-gray-200 px-4 py-3">
         <textarea
           value={newMsg}
@@ -130,8 +145,8 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
           className="flex-1 resize-none rounded-full bg-gray-100 px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         <RippleButton
-          onClick={send}
-          disabled={!newMsg.trim()}
+          onClick={handleSend}
+          disabled={!newMsg.trim() || sending}
           variant="primary"
           className="h-10 w-10 shrink-0 rounded-full p-0 flex items-center justify-center hover:scale-105 active:scale-95 disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed"
           aria-label="Send message"
