@@ -5,27 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
 import { useSavedListings } from '@/app/hooks/useSavedListings'
 import type { Listing } from '@/app/page'
-
-const WATER_BADGE: Record<
-  Listing['water_availability'],
-  { label: string; className: string; dot: string }
-> = {
-  constant: {
-    label: 'Constant water',
-    className: 'bg-green-100 text-green-800',
-    dot: 'bg-green-500',
-  },
-  intermittent: {
-    label: 'Intermittent water',
-    className: 'bg-amber-100 text-amber-800',
-    dot: 'bg-amber-500',
-  },
-  none: {
-    label: 'No water',
-    className: 'bg-red-100 text-red-800',
-    dot: 'bg-red-500',
-  },
-}
+import { WaterBadge } from '@/app/components/water-badge'
 
 function timeAgo(dateString: string): string {
   const now = Date.now()
@@ -60,7 +40,6 @@ export default function ListingCard({
 }) {
   const router = useRouter()
   const { user, isLoading: authLoading } = useAuth()
-  const badge = WATER_BADGE[listing.water_availability]
   const validImages = (listing.images ?? []).filter(isValidStorageUrl)
   const heroImage = validImages[0] ?? null
   const photoCount = validImages.length
@@ -129,12 +108,7 @@ export default function ListingCard({
 
           {/* Top-left water badge */}
           <div className="absolute left-3 top-3">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm ${badge.className}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} aria-hidden="true" />
-              {badge.label}
-            </span>
+            <WaterBadge availability={listing.water_availability} />
           </div>
 
           {/* Top-right featured badge */}

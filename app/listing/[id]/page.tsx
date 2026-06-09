@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServerClient } from '@/app/lib/supabase/server'
-import type { WaterAvailability } from '@/app/page'
+import type { WaterAvailability } from '@/app/lib/water'
 import Header from '@/app/components/header'
 import ContactLandlordButton from './contact-button'
+import { WaterBadge } from '@/app/components/water-badge'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -20,15 +21,6 @@ type Listing = {
   is_featured: boolean
   views: number
   distance_to_cbd_km: number | null
-}
-
-const WATER_BADGE: Record<
-  WaterAvailability,
-  { label: string; className: string }
-> = {
-  constant: { label: 'Constant water', className: 'bg-green-100 text-green-800' },
-  intermittent: { label: 'Intermittent water', className: 'bg-amber-100 text-amber-800' },
-  none: { label: 'No water', className: 'bg-red-100 text-red-800' },
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -98,7 +90,6 @@ export default async function ListingDetailPage({
   }
 
   const typed = listing as Listing
-  const badge = WATER_BADGE[typed.water_availability]
   const validImages = (typed.images ?? []).filter(isValidStorageUrl)
   const heroImage = validImages[0] ?? null
 
@@ -184,11 +175,7 @@ export default async function ListingDetailPage({
                   KES {typed.price.toLocaleString('en-KE')}
                   <span className="text-base font-normal text-gray-400"> /mo</span>
                 </p>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${badge.className}`}
-                >
-                  💧 {badge.label}
-                </span>
+                <WaterBadge availability={typed.water_availability} />
               </div>
             </div>
 
