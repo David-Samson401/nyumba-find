@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/app/components/auth-provider'
 import { supabase } from '@/app/lib/supabase/client'
 import { deleteUserAccount } from './actions'
+import { normalizePhone } from '@/app/lib/phone'
 
 const NEIGHBORHOODS = ['Kilimani', 'Westlands', 'Thika', 'Ruaka', 'South B', 'Juja', 'Lavington']
 
@@ -275,8 +276,10 @@ export default function ProfilePage() {
                 <label className="block text-sm font-medium text-gray-700">Phone Number</label>
                 <input
                   type="tel"
+                  inputMode="tel"
                   value={profile.phone}
                   onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                  onBlur={(e) => setProfile({ ...profile, phone: normalizePhone(e.target.value) })}
                   disabled={!editMode}
                   className={`mt-1 w-full rounded-xl px-4 py-2.5 text-sm font-normal outline-none transition ${
                     editMode
@@ -289,8 +292,10 @@ export default function ProfilePage() {
                 <label className="block text-sm font-medium text-gray-700">WhatsApp Number (optional)</label>
                 <input
                   type="tel"
+                  inputMode="tel"
                   value={profile.whatsapp}
                   onChange={(e) => setProfile({ ...profile, whatsapp: e.target.value })}
+                  onBlur={(e) => setProfile({ ...profile, whatsapp: normalizePhone(e.target.value) })}
                   placeholder="+254 7XX XXX XXX"
                   disabled={!editMode}
                   className={`mt-1 w-full rounded-xl px-4 py-2.5 text-sm font-normal outline-none transition ${

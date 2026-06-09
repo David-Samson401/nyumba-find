@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { supabase } from '@/app/lib/supabase/client'
+import { compressImage } from '@/lib/compressImage'
 import { useAuth } from '@/app/components/auth-provider'
 import { createListing, type ListingFormState } from './actions'
 
@@ -38,7 +39,7 @@ const PUBLIC_URL_INFIX = '/storage/v1/object/public/'
  *   - A malformed public URL (missing file path after /public/)
  */
 async function uploadToStorage(
-  files: File[],
+  files: (File | Blob)[],
   onFileComplete: (completedCount: number) => void
 ): Promise<string[]> {
   const urls: string[] = []
@@ -46,23 +47,22 @@ async function uploadToStorage(
   for (let i = 0; i < files.length; i++) {
     const file = files[i]
 
-    // Derive extension; fall back to 'jpg' only when truly absent.
-    const rawExt = file.name.includes('.')
+    const isFile = file instanceof File
+    const rawExt = isFile && file.name.includes('.')
       ? file.name.split('.').pop()!.toLowerCase()
       : null
     const ext = rawExt && rawExt.length > 0 && rawExt.length <= 5 ? rawExt : 'jpg'
+    const contentType = isFile ? file.type : 'image/jpeg'
 
     const fileName = `${crypto.randomUUID()}.${ext}`
-    // Folder prefix organises the bucket; UUID guarantees no collisions.
     const filePath = `listings/${fileName}`
 
-    // ── Upload ──────────────────────────────────────────────────────────────
     const { error: uploadError } = await supabase.storage
       .from(BUCKET)
-      .upload(filePath, file, { contentType: file.type })
+      .upload(filePath, file, { contentType })
 
     if (uploadError) {
-      throw new Error(`Upload failed for "${file.name}": ${uploadError.message}`)
+      throw new Error(`Upload failed for image ${i + 1}: ${uploadError.message}`)
     }
 
     // ── Get & validate public URL ────────────────────────────────────────────
@@ -83,7 +83,7 @@ async function uploadToStorage(
       !publicUrl.endsWith(filePath)
     ) {
       throw new Error(
-        `Malformed public URL for "${file.name}": received "${publicUrl}". ` +
+        `Malformed public URL for image ${i + 1}: received "${publicUrl}". ` +
           `Verify that the "${BUCKET}" bucket exists and is set to Public in Supabase Storage.`
       )
     }
@@ -164,6 +164,7 @@ export default function ListingForm() {
   const [previews, setPreviews] = useState<Preview[]>([])
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [isUploading, setIsUploading] = useState(false)
+  const [compressing, setCompressing] = useState(false)
   const [uploadDone, setUploadDone] = useState(0) // how many files have finished
 
   // UI helpers
@@ -249,12 +250,19 @@ export default function ListingForm() {
     let imageUrls: string[] = []
 
     if (previews.length > 0) {
+      setCompressing(true)
       setIsUploading(true)
       setUploadDone(0)
 
       try {
-        imageUrls = await uploadToStorage(previews.map((p) => p.file), setUploadDone)
+        // Compress images before upload
+        const compressedBlobs = await Promise.all(
+          previews.map((p) => compressImage(p.file))
+        )
+        setCompressing(false)
+        imageUrls = await uploadToStorage(compressedBlobs, setUploadDone)
       } catch (err) {
+        setCompressing(false)
         // Upload failed — show error but keep form data intact so the user
         // can retry without re-filling the text fields.
         setIsUploading(false)
@@ -646,10 +654,15 @@ export default function ListingForm() {
               disabled={isBusy}
               className="mt-2 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isUploading ? (
+              {compressing ? (
                 <span className="flex items-center justify-center gap-2">
                   <Spinner />
-                  Uploading photos ({uploadDone} / {previews.length})…
+                  Compressing photos…
+                </span>
+              ) : isUploading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <Spinner />
+                  Uploading ({uploadDone} / {previews.length})…
                 </span>
               ) : pending ? (
                 <span className="flex items-center justify-center gap-2">
