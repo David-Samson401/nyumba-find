@@ -1,20 +1,41 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { WATER_INFO, type WaterAvailability } from '@/app/lib/water'
 
 export function WaterBadge({ availability }: { availability: string }) {
   const badge = WATER_INFO[availability as WaterAvailability] || WATER_INFO.none
   const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+
+  // Close on click outside
+  useEffect(() => {
+    if (!open) return
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [open])
+
+  // Close on scroll
+  useEffect(() => {
+    if (!open) return
+    function handleScroll() { setOpen(false) }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [open])
 
   return (
-    <span className="group/badge relative inline-flex">
+    <span ref={ref} className="group/badge relative inline-flex">
       <span
         role="button"
         tabIndex={0}
         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm ${badge.className}`}
-        onClick={() => setOpen(!open)}
-        onKeyDown={(e) => { if (e.key === 'Enter') setOpen(!open) }}
+        onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setOpen(!open) } }}
       >
         <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} aria-hidden="true" />
         {badge.label}
