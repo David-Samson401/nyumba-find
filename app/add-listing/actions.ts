@@ -1,16 +1,15 @@
 'use server'
 
 import { createClient } from '@supabase/supabase-js'
-import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 export type ListingFormState = {
   success: boolean
   message: string
+  duplicates?: { id: string; title: string; created_at: string }[]
 } | null
 
-// Helper: validate that a URL is a real Supabase Storage URL
 function isValidStorageUrl(url: string): boolean {
   return (
     typeof url === 'string' &&
@@ -20,51 +19,21 @@ function isValidStorageUrl(url: string): boolean {
   )
 }
 
-// Create an authenticated server client using the user's session cookie
-async function createServerSupabase() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  const cookieStore = await cookies()
-
-  // Supabase stores the session in a cookie named sb-<project-ref>-auth-token
-  // The project ref is the subdomain: didyqqpibsinibmztpkk
-  const sessionCookie = cookieStore.get('sb-didyqqpibsinibmztpkk-auth-token')
-  const fallbackCookie = cookieStore.get('sb-nyumbafind-auth-auth-token')
-
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-      detectSessionInUrl: false,
-      storageKey: 'nyumbafind-auth',
-    },
-  })
-
-  // Try to restore session from cookie
-  const tokenData = sessionCookie?.value || fallbackCookie?.value
-  if (tokenData) {
-    try {
-      const parsed = JSON.parse(tokenData)
-      if (Array.isArray(parsed) && parsed.length >= 2) {
-        const [accessToken, refreshToken] = parsed
-        await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        })
-      }
-    } catch {
-      // Invalid cookie format — proceed as anon
-    }
-  }
-
-  return supabase
-}
-
 export async function createListing(
   _prevState: ListingFormState,
   formData: FormData
 ): Promise<ListingFormState> {
-  const supabase = await createServerSupabase()
+  const accessToken = (formData.get('_accessToken') as string) || ''
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      },
+    }
+  )
 
   const title = (formData.get('title') as string)?.trim()
   const priceRaw = formData.get('price') as string
@@ -93,10 +62,27 @@ export async function createListing(
     return { success: false, message: 'Please enter a valid distance to CBD.' }
   }
 
-  // Get authenticated user from session
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
     return { success: false, message: 'Authentication required. Please sign in.' }
+  }
+
+  const skipDupCheck = formData.get('_skipDuplicateCheck') === 'true'
+  if (!skipDupCheck) {
+    const { data: existing } = await supabase
+      .from('listings')
+      .select('id, title, created_at')
+      .eq('landlord_id', user.id)
+      .ilike('title', title)
+      .eq('location', location)
+
+    if (existing && existing.length > 0) {
+      return {
+        success: false,
+        message: 'DUPLICATE_DETECTED',
+        duplicates: existing,
+      }
+    }
   }
 
   const imagesRaw = formData.get('images') as string | null

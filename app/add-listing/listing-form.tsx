@@ -165,6 +165,10 @@ export default function ListingForm() {
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [compressing, setCompressing] = useState(false)
+  const [showDupWarning, setShowDupWarning] = useState(false)
+  const forceSubmitRef = useRef(false)
+  const errorRef = useRef<HTMLDivElement>(null)
+  const dupWarningRef = useRef<HTMLDivElement>(null)
   const [uploadDone, setUploadDone] = useState(0) // how many files have finished
 
   // UI helpers
@@ -172,6 +176,7 @@ export default function ListingForm() {
   const [formKey, setFormKey] = useState(0) // increment to reset uncontrolled fields
 
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   // Keep a ref to the latest previews so the unmount cleanup can revoke all URLs
   // even if the effect ran before the last state update.
@@ -197,8 +202,30 @@ export default function ListingForm() {
       })
       setUploadError(null)
       setUploadDone(0)
+      forceSubmitRef.current = false
     }
   }, [state])
+
+  // Show duplicate warning when server returns DUPLICATE_DETECTED
+  useEffect(() => {
+    if (state?.message === 'DUPLICATE_DETECTED' && state.duplicates?.length) {
+      setShowDupWarning(true)
+    }
+  }, [state])
+
+  // Scroll to error on submission failure
+  useEffect(() => {
+    if (state && !state.success && state.message !== 'DUPLICATE_DETECTED') {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [state])
+
+  // Scroll to duplicate warning when it appears
+  useEffect(() => {
+    if (showDupWarning) {
+      dupWarningRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [showDupWarning])
 
   // ── File validation & preview creation ─────────────────────────────────────
 
@@ -279,6 +306,14 @@ export default function ListingForm() {
 
     // Append the resolved public URLs as a JSON array before dispatching.
     formData.append('images', JSON.stringify(imageUrls))
+    if (forceSubmitRef.current) {
+      formData.append('_skipDuplicateCheck', 'true')
+    }
+    // Pass access token for server-side auth
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session?.access_token) {
+      formData.append('_accessToken', session.access_token)
+    }
 
     // formAction (from useActionState) handles its own startTransition internally.
     startTransition(() => {
@@ -309,8 +344,9 @@ export default function ListingForm() {
         </div>
 
         {/* ── Server Action feedback banner ── */}
-        {state && (
+        {state && state.message !== 'DUPLICATE_DETECTED' && (
           <div
+            ref={errorRef}
             role="alert"
             className={`mb-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium ${
               state.success
@@ -325,6 +361,52 @@ export default function ListingForm() {
           </div>
         )}
 
+        {/* ── Duplicate listing warning ── */}
+        {showDupWarning && state?.duplicates && (
+          <div ref={dupWarningRef} className="relative z-20 mb-6 rounded-2xl bg-amber-50 p-6 ring-1 ring-amber-200">
+            <div className="flex items-start gap-3">
+              <span className="text-2xl">⚠️</span>
+              <div className="flex-1">
+                <h3 className="text-sm font-semibold text-amber-900">Similar listing found</h3>
+                <p className="mt-1 text-sm text-amber-700">
+                  You already have a similar listing in this location. Posting a duplicate may confuse tenants.
+                </p>
+                <div className="mt-3 space-y-1.5">
+                  {state.duplicates.map((d) => (
+                    <div key={d.id} className="rounded-lg bg-white/60 px-3 py-2 text-sm">
+                      <p className="font-medium text-gray-900">{d.title}</p>
+                      <p className="text-xs text-gray-400">Posted {new Date(d.created_at).toLocaleDateString()}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowDupWarning(false)}
+                    className="rounded-xl border border-amber-300 px-4 py-2 text-sm font-medium text-amber-800 transition hover:bg-amber-100"
+                  >
+                    Edit listing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setShowDupWarning(false); forceSubmitRef.current = true; formRef.current?.requestSubmit(); }}
+                    className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                  >
+                    Post anyway
+                  </button>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowDupWarning(false)}
+                className="shrink-0 text-amber-400 hover:text-amber-600"
+                aria-label="Dismiss"
+              >
+                <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.22 5.22a.75.75 0 0 1 1.06 0L10 8.94l3.72-3.72a.75.75 0 1 1 1.06 1.06L11.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06L10 11.06l-3.72 3.72a.75.75 0 0 1-1.06-1.06L8.94 10 5.22 6.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" /></svg>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ── Form card ── */}
         <div className="rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 p-8">
           {/*
@@ -333,6 +415,7 @@ export default function ListingForm() {
            */}
           <form
             key={formKey}
+            ref={formRef}
             onSubmit={handleSubmit}
             className="space-y-6"
             noValidate
@@ -619,9 +702,9 @@ export default function ListingForm() {
                         {/* File size badge (hidden while uploading) */}
                         {!isUploading && (
                           <div className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] leading-tight text-white backdrop-blur-sm">
-                            {formatMB(preview.file.size)} MB
-                          </div>
-                        )}
+            {formatMB(preview.file.size)} MB
+          </div>
+        )}
 
                         {/* Remove button (hidden while uploading) */}
                         {!isUploading && (
