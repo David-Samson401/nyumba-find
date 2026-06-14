@@ -5,6 +5,7 @@ import ListingCard from '@/app/components/listing-card'
 import FilterBar from '@/app/components/filter-bar'
 import Header from '@/app/components/header'
 import RippleButton from '@/app/components/ripple-button'
+import { AnimatedHero } from '@/components/ui/animated-hero'
 
 export const metadata: Metadata = {
   title: 'Find Verified Rentals in Nairobi — NyumbaFind',
@@ -183,16 +184,10 @@ export default async function Home({
         />
 
         {/* Hero content */}
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-4 pb-6 pt-[113px] text-center sm:px-6 sm:pb-8 sm:pt-[121px]">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl lg:text-5xl">
-            Find Verified Rentals in Nairobi
-          </h1>
-          <p className="mt-1 text-base text-white/80 sm:text-lg">
-            Real photos. Real prices. No broker fees.
-          </p>
+        <AnimatedHero />
 
           {/* Hero search bar */}
-          <form method="GET" action="/" className="mt-5 flex w-full justify-center">
+          <form method="GET" action="/" className="relative z-10 -mt-4 mb-4 flex w-full justify-center px-4 sm:px-6">
             {hiddenParams.map(([key, val]) => (
               <input key={key} type="hidden" name={key} value={val} />
             ))}
@@ -230,7 +225,7 @@ export default async function Home({
           </form>
 
           {/* Neighborhood pills */}
-          <div className="mt-4 w-full">
+          <div className="relative z-10 mb-4 w-full px-4 sm:px-6">
             <div className="flex justify-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:justify-center" style={{ scrollbarWidth: 'none' }}>
               {NEIGHBORHOODS.map((hood) => (
                 <Link
@@ -245,7 +240,7 @@ export default async function Home({
           </div>
 
           {/* Search hint pills */}
-          <div className="mt-3 hidden flex-wrap items-center justify-center gap-2 sm:flex">
+          <div className="relative z-10 mb-4 hidden flex-wrap items-center justify-center gap-2 px-4 sm:flex sm:px-6">
             <span className="py-1 text-xs text-white/40">Try:</span>
             <Link
               href="/?search=bedsitter+in+Kilimani"
@@ -266,7 +261,6 @@ export default async function Home({
               2 bedroom Westlands
             </Link>
           </div>
-        </div>
 
         {/* ── Filter bar — inside hero, sharing background, rounded bottom ── */}
         <div className="relative z-10 mx-4 rounded-t-2xl bg-white/90 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-md sm:mx-6">
