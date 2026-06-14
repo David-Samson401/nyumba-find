@@ -6,6 +6,8 @@ import { useState, useRef, useEffect } from 'react'
 import { supabase } from '@/app/lib/supabase/client'
 import { getUnreadCount } from '@/app/messages/actions'
 import type { User } from '@supabase/supabase-js'
+import { ExpandableTabs } from '@/components/ui/expandable-tabs'
+import { Heart, MessageSquare, Bell, Star, LayoutDashboard } from 'lucide-react'
 
 type IconButtonProps = {
   href: string
@@ -197,35 +199,15 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
     return () => { cancelled = true }
   }, [user?.id, pathname])
 
-  const icons = (
-    <>
-      <IconButton href="/saved" label="Saved" dark={dark}>
-        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 0 0 1.075.676L10 15.082l5.925 2.844A.75.75 0 0 0 17 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0 0 10 2Z" clipRule="evenodd" />
-        </svg>
-      </IconButton>
-      <IconButton href="/messages" label="My messages" dark={dark} badge={unreadCount || undefined}>
-        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fillRule="evenodd" d="M3.43 2.524A41.29 41.29 0 0 1 10 2c2.236 0 4.43.18 6.57.524 1.437.231 2.43 1.49 2.43 2.902v5.148c0 1.413-.993 2.67-2.43 2.902a41.202 41.202 0 0 1-5.183.501.78.78 0 0 0-.528.224l-3.579 3.58A.75.75 0 0 1 6 15.25v-3.443a41.033 41.033 0 0 1-2.57-.33C1.993 11.244 1 9.987 1 8.573V5.426c0-1.413.993-2.67 2.43-2.902Z" clipRule="evenodd" />
-        </svg>
-      </IconButton>
-      <IconButton href="/notifications" label="Notifications" dark={dark} badge={undefined}>
-        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fillRule="evenodd" d="M10 2a6 6 0 0 0-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 0 0 .515 1.076 32.91 32.91 0 0 0 3.256.508 3.5 3.5 0 0 0 6.972 0 32.903 32.903 0 0 0 3.256-.508.75.75 0 0 0 .515-1.076C16.454 11.665 16 9.887 16 8a6 6 0 0 0-6-6Zm0 14.408a2 2 0 0 1-1.975-1.658 32.08 32.08 0 0 0 3.95 0A2 2 0 0 1 10 16.408Z" clipRule="evenodd" />
-        </svg>
-      </IconButton>
-      <IconButton href="/premium" label="Premium Services" dark={dark}>
-        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path d="M9.5 1.5a.75.75 0 0 1 1 0l4.122 3.437a.75.75 0 0 0 .882.06l4.76-2.91a.75.75 0 0 1 1.133.828l-1.726 5.363a.75.75 0 0 0 .14.66l3.427 4.122a.75.75 0 0 1-.374 1.217l-5.363 1.726a.75.75 0 0 0-.66.14l-4.122 3.427a.75.75 0 0 1-1.217-.374l-1.726-5.363a.75.75 0 0 0-.14-.66L6.063 3.314a.75.75 0 0 1 .374-1.217l5.363-1.726a.75.75 0 0 0 .66-.14L9.5 1.5Z" />
-        </svg>
-      </IconButton>
-      <IconButton href="/dashboard" label="My adverts" dark={dark}>
-        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fillRule="evenodd" d="M2 3.75A.75.75 0 0 1 2.75 3h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 3.75Zm0 4.167a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Zm0 4.166a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Zm0 4.167a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Z" clipRule="evenodd" />
-        </svg>
-      </IconButton>
-    </>
-  )
+  const tabRoutes = ['/saved', '/messages', '/notifications', '/premium', '/dashboard']
+  const activeTabIndex = tabRoutes.findIndex((r) => pathname === r || (r !== '/' && pathname.startsWith(r + '/')))
+
+  function handleTabChange(index: number | null) {
+    if (index === null) return
+    if (index >= 0 && index < tabRoutes.length) {
+      router.push(tabRoutes[index])
+    }
+  }
 
   return (
     <header
@@ -246,9 +228,21 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
           </span>
         </Link>
 
-        {/* Desktop: icon cluster + CTA */}
+        {/* Desktop: animated tabs + CTA */}
         <div className="hidden items-center gap-2 md:flex">
-          {icons}
+          <ExpandableTabs
+            tabs={[
+              { title: 'Saved', icon: Heart },
+              { title: 'Messages', icon: MessageSquare },
+              { title: 'Notifications', icon: Bell },
+              { title: 'Premium', icon: Star },
+              { title: 'Dashboard', icon: LayoutDashboard },
+            ]}
+            activeColor="text-blue-600"
+            activeIndex={activeTabIndex >= 0 ? activeTabIndex : null}
+            onChange={handleTabChange}
+            className={dark ? 'border-white/20 bg-white/10' : 'border-gray-200 bg-white shadow-sm'}
+          />
           <div className="ml-2 flex items-center gap-2">
             {isBack ? (
               <Link

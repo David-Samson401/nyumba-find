@@ -182,7 +182,9 @@ export default function DashboardPage() {
             ) : (
               <div className="mt-4 space-y-3">
                 {listings.map((listing) => (
-                  <ListingRow key={listing.id} listing={listing} />
+                  <ListingRow key={listing.id} listing={listing} onDeleted={() => {
+                    setListings((prev) => prev.filter((l) => l.id !== listing.id))
+                  }} />
                 ))}
               </div>
             )}
