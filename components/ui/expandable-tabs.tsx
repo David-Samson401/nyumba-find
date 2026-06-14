@@ -107,7 +107,7 @@ export function ExpandableTabs({
             )}
           >
             <Icon size={20} />
-            <AnimatePresence initial={false}>
+            <AnimatePresence>
               {effectiveSelected === index && (
                 <motion.span
                   variants={spanVariants}
