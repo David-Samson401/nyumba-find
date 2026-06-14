@@ -238,10 +238,10 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
               { title: 'Premium', icon: Star },
               { title: 'Dashboard', icon: LayoutDashboard },
             ]}
-            activeColor="text-blue-600"
+            activeColor={dark ? 'text-white' : 'text-blue-600'}
             activeIndex={activeTabIndex >= 0 ? activeTabIndex : null}
             onChange={handleTabChange}
-            className={dark ? 'border-white/20 bg-white/10' : 'border-gray-200 bg-white shadow-sm'}
+            className={dark ? 'border-white/20 bg-white/10 [&_.text-muted-foreground]:!text-white/70 [&_.text-foreground]:!text-white' : 'border-gray-200 bg-white shadow-sm'}
           />
           <div className="ml-2 flex items-center gap-2">
             {isBack ? (
