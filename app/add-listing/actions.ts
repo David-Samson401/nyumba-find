@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { geocodeLocation } from '@/lib/geocode'
 
 export type ListingFormState = {
   success: boolean
@@ -109,6 +110,19 @@ export async function createListing(
     }
   }
 
+  // Geocode location (non-blocking — listing still creates if geocoding fails)
+  let lat: number | null = null
+  let lng: number | null = null
+  try {
+    const coords = await geocodeLocation(location)
+    if (coords) {
+      lat = coords.lat
+      lng = coords.lng
+    }
+  } catch {
+    // geocoding failed — listing will still be created without coordinates
+  }
+
   const { data: inserted, error } = await supabase
     .from('listings')
     .insert({
@@ -120,6 +134,8 @@ export async function createListing(
       distance_to_cbd_km,
       images: validImages,
       landlord_id: user.id,
+      lat,
+      lng,
     })
     .select('id')
     .single()

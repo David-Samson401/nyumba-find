@@ -7,7 +7,7 @@ import { supabase } from '@/app/lib/supabase/client'
 import { getUnreadCount } from '@/app/messages/actions'
 import type { User } from '@supabase/supabase-js'
 import { ExpandableTabs } from '@/components/ui/expandable-tabs'
-import { Heart, MessageSquare, Bell, Star, LayoutDashboard } from 'lucide-react'
+import { Heart, MessageSquare, Bell, Star, LayoutDashboard, Map } from 'lucide-react'
 
 type IconButtonProps = {
   href: string
@@ -199,7 +199,7 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
     return () => { cancelled = true }
   }, [user?.id, pathname])
 
-  const tabRoutes = ['/saved', '/messages', '/notifications', '/premium', '/dashboard']
+  const tabRoutes = ['/map', '/saved', '/messages', '/notifications', '/premium', '/dashboard']
   const activeTabIndex = tabRoutes.findIndex((r) => pathname === r || (r !== '/' && pathname.startsWith(r + '/')))
 
   function handleTabChange(index: number | null) {
@@ -232,6 +232,7 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
         <div className="hidden items-center gap-2 md:flex">
           <ExpandableTabs
             tabs={[
+              { title: 'Map', icon: Map },
               { title: 'Saved', icon: Heart },
               { title: 'Messages', icon: MessageSquare },
               { title: 'Notifications', icon: Bell },
