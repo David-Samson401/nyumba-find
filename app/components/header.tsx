@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '@/app/lib/supabase/client'
 import { getUnreadCount } from '@/app/messages/actions'
+import { getUnreadCount as getNotifUnreadCount } from '@/app/notifications/actions'
 import type { User } from '@supabase/supabase-js'
 import { ExpandableTabs } from '@/components/ui/expandable-tabs'
 import { Heart, MessageSquare, Bell, Star, LayoutDashboard, Map } from 'lucide-react'
@@ -145,6 +146,7 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [notifUnreadCount, setNotifUnreadCount] = useState(0)
   const isBack = variant === 'back'
   const ref = useRef<HTMLDivElement>(null)
   const pathname = usePathname()

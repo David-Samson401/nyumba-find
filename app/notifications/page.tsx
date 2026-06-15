@@ -1,21 +1,16 @@
 'use client'
 
-import { useState, useCallback, type JSX } from 'react'
+import { useState, useEffect, useCallback, type JSX } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
+import { supabase } from '@/app/lib/supabase/client'
+import { getNotifications, markAsRead as markReadAction, markAllAsRead as markAllReadAction, type NotificationItem } from './actions'
 
 type NotificationType = 'message' | 'view' | 'inquiry' | 'boost' | 'system'
 
-interface Notification {
-  id: string
+interface NotificationUI extends NotificationItem {
   type: NotificationType
-  title: string
-  description: string
-  timestamp: string
-  date: Date
-  isRead: boolean
-  link?: string
 }
 
 const ICON_STYLES: Record<NotificationType, { bg: string; color: string; icon: JSX.Element }> = {
@@ -89,6 +84,21 @@ function groupLabel(d: Date): string {
   return 'Earlier'
 }
 
+function relativeTime(dateStr: string): string {
+  const now = Date.now()
+  const then = new Date(dateStr).getTime()
+  const diffMs = now - then
+  const diffMin = Math.floor(diffMs / 60000)
+  if (diffMin < 1) return 'Just now'
+  if (diffMin < 60) return diffMin + ' min ago'
+  const diffHr = Math.floor(diffMin / 60)
+  if (diffHr < 24) return diffHr + ' hour' + (diffHr > 1 ? 's' : '') + ' ago'
+  const diffDay = Math.floor(diffHr / 24)
+  if (diffDay === 1) return 'Yesterday'
+  if (diffDay < 7) return diffDay + ' days ago'
+  return new Date(dateStr).toLocaleDateString('en-KE', { month: 'short', day: 'numeric' })
+}
+
 const MOCK_NOTIFICATIONS: Notification[] = [
   { id: '1', type: 'message', title: 'New message from John M.', description: 'Is this property still available? I am interested in viewing it this weekend.', timestamp: '2 min ago', date: new Date(Date.now() - 2 * 60 * 1000), isRead: false, link: '/messages' },
   { id: '2', type: 'view', title: 'Your listing got 12 views', description: '2BR in Kilimani is getting attention. 12 people viewed it today.', timestamp: '1 hour ago', date: new Date(Date.now() - 60 * 60 * 1000), isRead: false, link: '/dashboard' },
@@ -104,20 +114,47 @@ const MOCK_NOTIFICATIONS: Notification[] = [
 
 export default function NotificationsPage() {
   const router = useRouter()
-  const { user, isLoading } = useAuth()
-  const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS)
+  const { user, isLoading: authLoading } = useAuth()
+  const [notifications, setNotifications] = useState<NotificationUI[]>([])
+  const [loadingData, setLoadingData] = useState(true)
   const [deleting, setDeleting] = useState<Set<string>>(new Set())
   const [tab, setTab] = useState<'all' | 'unread'>('all')
 
+  useEffect(() => {
+    if (!user) { setLoadingData(false); return }
+    let cancelled = false
+    setLoadingData(true)
+    ;(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session || cancelled) return
+      const data = await getNotifications(user.id, session.access_token)
+      if (!cancelled) { setNotifications(data as NotificationUI[]); setLoadingData(false) }
+    })()
+    return () => { cancelled = true }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) { setLoadingData(false); return }
+    let cancelled = false
+    setLoadingData(true)
+    ;(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session || cancelled) return
+      const data = await getNotifications(user.id, session.access_token)
+      if (!cancelled) { setNotifications(data as NotificationUI[]); setLoadingData(false) }
+    })()
+    return () => { cancelled = true }
+  }, [user])
+
   const filtered = tab === 'unread'
-    ? notifications.filter((n) => !n.isRead)
+    ? notifications.filter((n) => !n.is_read)
     : notifications
 
   const grouped = useCallback(() => {
     const groups: { label: string; items: Notification[] }[] = []
     const seen = new Set<string>()
     for (const n of filtered) {
-      const label = groupLabel(n.date)
+      const label = groupLabel(new Date(n.created_at))
       if (!seen.has(label)) {
         seen.add(label)
         groups.push({ label, items: [] })
@@ -126,16 +163,21 @@ export default function NotificationsPage() {
     }
     return groups
   }, [filtered])()
-  const unreadCount = notifications.filter((n) => !n.isRead).length
+  const unreadCount = notifications.filter((n) => !n.is_read).length
 
-  function markAsRead(id: string) {
+  async function markAsRead(id: string) {
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
     )
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session) { markReadAction(id, session.access_token) }
   }
 
-  function markAllAsRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
+  async function markAllAsRead() {
+    if (!user) return
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session) { markAllReadAction(user.id, session.access_token) }
   }
 
   function deleteNotification(id: string) {
@@ -151,7 +193,7 @@ export default function NotificationsPage() {
   }
 
   function handleNotificationClick(n: Notification) {
-    if (!n.isRead) markAsRead(n.id)
+    if (!n.is_read) markAsRead(n.id)
     if (n.type === 'system') return
     if (n.link) {
       router.push(n.link)
@@ -194,7 +236,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      {isLoading ? (
+      {authLoading || loadingData ? (
         <div className="flex min-h-[40vh] items-center justify-center">
           <svg className="h-8 w-8 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -290,12 +332,12 @@ export default function NotificationsPage() {
                             ? 'opacity-0'
                             : 'opacity-100'
                         } ${
-                          n.isRead
+                          n.is_read
                             ? 'ring-gray-200 hover:shadow-md hover:shadow-blue-400/10 hover:ring-blue-300'
                             : 'ring-blue-200 hover:shadow-md hover:shadow-blue-400/10'
                         }`}
                       >
-                        {!n.isRead && (
+                        {!n.is_read && (
                           <span className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-blue-600" />
                         )}
                         <div onClick={() => handleNotificationClick(n)} className={`flex items-start gap-4 ${n.type !== 'system' || n.link ? 'cursor-pointer' : ''}`}>
@@ -303,11 +345,11 @@ export default function NotificationsPage() {
                             {styles.icon}
                           </div>
                           <div className="min-w-0">
-                            <p className={`text-sm ${n.isRead ? 'font-medium text-gray-700' : 'font-semibold text-gray-900'}`}>
+                            <p className={`text-sm ${n.is_read ? 'font-medium text-gray-700' : 'font-semibold text-gray-900'}`}>
                               {n.title}
                             </p>
                             <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{n.description}</p>
-                            <p className="mt-1 text-xs text-gray-400">{n.timestamp}</p>
+                            <p className="mt-1 text-xs text-gray-400">{relativeTime(n.created_at)}</p>
                           </div>
                         </div>
                         <button
