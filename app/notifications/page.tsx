@@ -99,19 +99,6 @@ function relativeTime(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('en-KE', { month: 'short', day: 'numeric' })
 }
 
-const MOCK_NOTIFICATIONS: Notification[] = [
-  { id: '1', type: 'message', title: 'New message from John M.', description: 'Is this property still available? I am interested in viewing it this weekend.', timestamp: '2 min ago', date: new Date(Date.now() - 2 * 60 * 1000), isRead: false, link: '/messages' },
-  { id: '2', type: 'view', title: 'Your listing got 12 views', description: '2BR in Kilimani is getting attention. 12 people viewed it today.', timestamp: '1 hour ago', date: new Date(Date.now() - 60 * 60 * 1000), isRead: false, link: '/dashboard' },
-  { id: '3', type: 'inquiry', title: 'Someone inquired about your property', description: 'A potential tenant asked about the water availability and rent terms.', timestamp: '3 hours ago', date: new Date(Date.now() - 3 * 60 * 60 * 1000), isRead: false, link: '/messages' },
-  { id: '4', type: 'boost', title: 'Boost your listing for more visibility', description: 'Your listings can reach 3x more people. Try a 7-day boost for KES 500.', timestamp: '5 hours ago', date: new Date(Date.now() - 5 * 60 * 60 * 1000), isRead: true, link: '/premium' },
-  { id: '5', type: 'message', title: 'New message from Sarah W.', description: 'Hello, I saw your listing and I would like to schedule a viewing on Saturday.', timestamp: 'Yesterday', date: new Date(Date.now() - 24 * 60 * 60 * 1000), isRead: true, link: '/messages' },
-  { id: '6', type: 'system', title: 'Welcome to NyumbaFind!', description: 'Your account has been created. Start by posting your first listing or browsing available properties.', timestamp: 'Yesterday', date: new Date(Date.now() - 25 * 60 * 60 * 1000), isRead: true },
-  { id: '7', type: 'view', title: 'Your listing reached 50 views', description: '1BR in Westlands has been viewed 50 times since posting. Keep it updated for more interest.', timestamp: '2 days ago', date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), isRead: true, link: '/dashboard' },
-  { id: '8', type: 'inquiry', title: 'Price negotiation request', description: 'A user is offering KES 25,000 for your 1-bedroom in Ngong Road. View and respond.', timestamp: '3 days ago', date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), isRead: true, link: '/messages' },
-  { id: '9', type: 'message', title: 'New message from Agents Hub', description: 'We have a client looking for properties in your area. Would you like to connect?', timestamp: '4 days ago', date: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), isRead: true, link: '/messages' },
-  { id: '10', type: 'system', title: 'Your listing is expiring soon', description: '1BR in Westlands will expire in 3 days. Renew it to keep it visible to potential tenants.', timestamp: '5 days ago', date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), isRead: true },
-]
-
 export default function NotificationsPage() {
   const router = useRouter()
   const { user, isLoading: authLoading } = useAuth()
@@ -151,7 +138,7 @@ export default function NotificationsPage() {
     : notifications
 
   const grouped = useCallback(() => {
-    const groups: { label: string; items: Notification[] }[] = []
+    const groups: { label: string; items: NotificationUI[] }[] = []
     const seen = new Set<string>()
     for (const n of filtered) {
       const label = groupLabel(new Date(n.created_at))
@@ -192,7 +179,7 @@ export default function NotificationsPage() {
     }, 200)
   }
 
-  function handleNotificationClick(n: Notification) {
+  function handleNotificationClick(n: NotificationUI) {
     if (!n.is_read) markAsRead(n.id)
     if (n.type === 'system') return
     if (n.link) {
