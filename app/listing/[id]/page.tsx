@@ -6,6 +6,7 @@ import type { WaterAvailability } from '@/app/lib/water'
 import Header from '@/app/components/header'
 import ContactLandlordButton from './contact-button'
 import { WaterBadge } from '@/app/components/water-badge'
+import { PageGlow } from '@/components/ui/page-glow'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -94,7 +95,8 @@ export default async function ListingDetailPage({
   const heroImage = validImages[0] ?? null
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb]">
+    <div className="relative min-h-screen bg-[#f8f9fb]">
+      <PageGlow />
       {/* Navbar */}
       <Header />
 

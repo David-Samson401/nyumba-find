@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import Header from '@/app/components/header'
+import { PageGlow } from '@/components/ui/page-glow'
 
 export const metadata: Metadata = {
   title: 'My Account — NyumbaFind',
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f8f9fb]">
+    <div className="relative min-h-screen bg-[#f8f9fb]">
+      <PageGlow />
       <Header />
       <Suspense>
         {children}

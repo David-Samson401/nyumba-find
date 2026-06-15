@@ -4,13 +4,15 @@ import { useAuth } from '@/app/components/auth-provider'
 import { useRouter } from 'next/navigation'
 import ListingForm from './listing-form'
 import Header from '@/app/components/header'
+import { PageGlow } from '@/components/ui/page-glow'
 
 export default function AddListingPage() {
   const { user, isLoading } = useAuth()
   const router = useRouter()
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb]">
+    <div className="relative min-h-screen bg-[#f8f9fb]">
+      <PageGlow />
       <Header variant="back" />
 
       {isLoading ? (

@@ -6,6 +6,7 @@ import FilterBar from '@/app/components/filter-bar'
 import Header from '@/app/components/header'
 import RippleButton from '@/app/components/ripple-button'
 import { AnimatedHero } from '@/components/ui/animated-hero'
+import { PageGlow } from '@/components/ui/page-glow'
 
 export const metadata: Metadata = {
   title: 'Find Verified Rentals in Nairobi — NyumbaFind',
@@ -162,7 +163,7 @@ export default async function Home({
   if (sortOrder) chips.push({ key: 'sort', label: SORT_LABELS[sortOrder] ?? sortOrder })
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb]">
+    <div className="relative min-h-screen bg-[#f8f9fb]">
       {/* ── Navbar ── */}
       <Header />
 
@@ -315,8 +316,10 @@ export default async function Home({
         </div>
       </section>
 
+      <PageGlow />
+
       {/* ── Main content ── */}
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {/* ── Error state ── */}
         {error && (
           <div
