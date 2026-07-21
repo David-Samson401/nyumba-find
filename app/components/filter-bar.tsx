@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useTransition } from 'react'
+import { useTransition, useState, useRef, useEffect } from 'react'
 
 const PRICE_OPTIONS = [
   { value: '', label: 'Any price' },
@@ -40,26 +40,113 @@ type FilterBarProps = {
   search: string
 }
 
-function SelectChevron({ active }: { active: boolean }) {
+function FilterDropdown({
+  label,
+  value,
+  options,
+  active,
+  paramKey,
+  search,
+  price,
+  beds,
+  water,
+  sort,
+  onUpdate,
+  isPending,
+}: {
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  active: boolean
+  paramKey: string
+  search: string
+  price: string
+  beds: string
+  water: string
+  sort: string
+  onUpdate: (key: string, val: string) => void
+  isPending: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [])
+
+  const selectedLabel = options.find((o) => o.value === value)?.label ?? label
+
   return (
-    <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center gap-0.5 pr-2 text-gray-400">
-      {active && (
-        <svg className="h-3.5 w-3.5 text-blue-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        disabled={isPending}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`flex items-center gap-1.5 rounded-lg border py-1.5 pl-2.5 pr-7 text-xs sm:py-2 sm:pl-3 sm:text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-wait disabled:opacity-60 whitespace-nowrap ${
+          active
+            ? 'border-blue-500 bg-blue-50/30 text-blue-700 ring-1 ring-blue-500/20'
+            : 'border-gray-300 bg-white text-gray-700 hover:border-blue-300 hover:shadow-md'
+        }`}
+      >
+        {selectedLabel}
+        <svg
+          className={`ml-auto h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
           <path
             fillRule="evenodd"
-            d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"
+            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
             clipRule="evenodd"
           />
         </svg>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 top-full z-50 mt-1 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg"
+        >
+          {options.map((opt) => {
+            const isSelected = opt.value === value
+            return (
+              <li
+                key={opt.value}
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => {
+                  onUpdate(paramKey, opt.value)
+                  setOpen(false)
+                }}
+                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm transition ${
+                  isSelected
+                    ? 'bg-blue-50 text-blue-700 font-medium'
+                    : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                {isSelected && (
+                  <svg className="h-4 w-4 shrink-0 text-blue-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path
+                      fillRule="evenodd"
+                      d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                )}
+                {opt.label}
+              </li>
+            )
+          })}
+        </ul>
       )}
-      <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path
-          fillRule="evenodd"
-          d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
-          clipRule="evenodd"
-        />
-      </svg>
-    </span>
+    </div>
   )
 }
 
@@ -84,75 +171,64 @@ export default function FilterBar({ price, beds, water, sort, search }: FilterBa
     })
   }
 
-  function selectClass(active: boolean) {
-    const base =
-      'rounded-lg border py-1.5 pl-2.5 text-xs sm:py-2 sm:pl-3 sm:text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-wait disabled:opacity-60 appearance-none w-full'
-    return active
-      ? `${base} border-blue-500 bg-blue-50/30 text-blue-700 ring-1 ring-blue-500/20 pr-12 sm:pr-14`
-      : `${base} border-gray-300 bg-white text-gray-700 pr-7 sm:pr-8 hover:border-blue-300 hover:shadow-md hover:shadow-blue-400/10`
-  }
-
   return (
-    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-      <div className="relative">
-        <select
-          value={price}
-          onChange={(e) => updateParam('price', e.target.value)}
-          disabled={isPending}
-          aria-label="Filter by price range"
-          className={selectClass(!!price)}
-        >
-          {PRICE_OPTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <SelectChevron active={!!price} />
-      </div>
-
-      <div className="relative">
-        <select
-          value={beds}
-          onChange={(e) => updateParam('beds', e.target.value)}
-          disabled={isPending}
-          aria-label="Filter by property type"
-          className={selectClass(!!beds)}
-        >
-          {BEDS_OPTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <SelectChevron active={!!beds} />
-      </div>
-
-      <div className="relative">
-        <select
-          value={water}
-          onChange={(e) => updateParam('water', e.target.value)}
-          disabled={isPending}
-          aria-label="Filter by water availability"
-          className={selectClass(!!water)}
-        >
-          {WATER_OPTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <SelectChevron active={!!water} />
-      </div>
-
-      <div className="relative">
-        <select
-          value={sort}
-          onChange={(e) => updateParam('sort', e.target.value)}
-          disabled={isPending}
-          aria-label="Sort listings"
-          className={selectClass(!!sort)}
-        >
-          {SORT_OPTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        <SelectChevron active={!!sort} />
-      </div>
+    <div className="flex w-full flex-wrap items-center gap-2">
+      <FilterDropdown
+        label="Any price"
+        value={price}
+        options={PRICE_OPTIONS}
+        active={!!price}
+        paramKey="price"
+        search={search}
+        price={price}
+        beds={beds}
+        water={water}
+        sort={sort}
+        onUpdate={updateParam}
+        isPending={isPending}
+      />
+      <FilterDropdown
+        label="Any type"
+        value={beds}
+        options={BEDS_OPTIONS}
+        active={!!beds}
+        paramKey="beds"
+        search={search}
+        price={price}
+        beds={beds}
+        water={water}
+        sort={sort}
+        onUpdate={updateParam}
+        isPending={isPending}
+      />
+      <FilterDropdown
+        label="Any water"
+        value={water}
+        options={WATER_OPTIONS}
+        active={!!water}
+        paramKey="water"
+        search={search}
+        price={price}
+        beds={beds}
+        water={water}
+        sort={sort}
+        onUpdate={updateParam}
+        isPending={isPending}
+      />
+      <FilterDropdown
+        label="Newest"
+        value={sort}
+        options={SORT_OPTIONS}
+        active={!!sort}
+        paramKey="sort"
+        search={search}
+        price={price}
+        beds={beds}
+        water={water}
+        sort={sort}
+        onUpdate={updateParam}
+        isPending={isPending}
+      />
 
       {isPending && (
         <svg className="h-4 w-4 animate-spin text-blue-500" viewBox="0 0 24 24" fill="none" aria-hidden="true">

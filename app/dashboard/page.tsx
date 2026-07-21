@@ -162,8 +162,14 @@ export default function DashboardPage() {
                 <svg className="mx-auto mb-3 h-10 w-10 text-red-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path fillRule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.068A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.068A1.75 1.75 0 0 0 9.253 9H9Z" clipRule="evenodd" />
                 </svg>
-                <p className="text-sm font-medium text-red-700">Failed to load listings</p>
-                <p className="mt-1 text-sm text-red-600">Check your connection and try again</p>
+                <p className="text-sm font-medium text-red-700">Could not load your listings</p>
+                <p className="mt-1 text-sm text-red-600">Refresh the page or check your connection. If this persists, contact support.</p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="mt-4 rounded-xl border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50"
+                >
+                  Retry
+                </button>
               </div>
             ) : listings.length === 0 ? (
               <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-16 text-center">
@@ -171,12 +177,12 @@ export default function DashboardPage() {
                   <path fillRule="evenodd" d="M11.664 1.252a.98.98 0 0 0-1.328 0l-8 7.2a.98.98 0 0 0 .592 1.712h.404l.916 7.292a1 1 0 0 0 .992.877h4.26a1 1 0 0 0 .5-.134v-5.2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v5.2a1 1 0 0 0 .5.134h4.26a1 1 0 0 0 .992-.877l.916-7.292h.404a.98.98 0 0 0 .592-1.712l-8-7.2Z" clipRule="evenodd" />
                 </svg>
                 <h3 className="mt-3 text-sm font-medium text-gray-900">No listings yet</h3>
-                <p className="mt-1 text-sm text-gray-500">Post your first property and start reaching potential tenants.</p>
+                <p className="mt-1 text-sm text-gray-500">Post your first property — it takes under 2 minutes.</p>
                 <Link
                   href="/add-listing"
                   className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30"
                 >
-                  Add Listing
+                  Post your first listing
                 </Link>
               </div>
             ) : (

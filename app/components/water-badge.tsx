@@ -33,6 +33,7 @@ export function WaterBadge({ availability }: { availability: string }) {
       <span
         role="button"
         tabIndex={0}
+        aria-expanded={open}
         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm ${badge.className}`}
         onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setOpen(!open) } }}
@@ -41,6 +42,7 @@ export function WaterBadge({ availability }: { availability: string }) {
         {badge.label}
       </span>
       <span
+        role="tooltip"
         className={`pointer-events-none absolute left-0 top-full z-10 mt-1 w-56 rounded-lg bg-gray-900 px-3 py-2 text-xs leading-relaxed text-white shadow-lg transition-opacity ${
           open ? 'opacity-100' : 'opacity-0 group-hover/badge:opacity-100'
         }`}

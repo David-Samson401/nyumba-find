@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/app/lib/supabase/client'
+import { Home } from 'lucide-react'
 
 function LoginForm() {
   const router = useRouter()
@@ -48,13 +49,17 @@ function LoginForm() {
   return (
     <div className="mx-auto max-w-md px-4 py-16 sm:px-6">
       <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
+        {/* Brand header */}
         <div className="mb-8 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <Home className="h-6 w-6" />
+          </div>
           <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
           <p className="mt-2 text-sm text-gray-500">Sign in to your NyumbaFind account</p>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">
+          <div role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">
             {error}
           </div>
         )}

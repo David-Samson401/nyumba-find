@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { motion } from "framer-motion"
 
-export function AnimatedHero() {
+interface AnimatedHeroProps {
+  listingCount?: number
+}
+
+export function AnimatedHero({ listingCount }: AnimatedHeroProps) {
   const [titleNumber, setTitleNumber] = useState(0)
   const titles = useMemo(
     () => ["affordable", "verified", "modern", "spacious", "convenient"],
@@ -46,9 +50,15 @@ export function AnimatedHero() {
         <span className="ml-2">rentals in Nairobi</span>
       </h1>
 
-      <p className="mt-1 max-w-2xl text-base text-white/80 sm:text-lg">
-        Real photos. Real prices. No broker fees.
-      </p>
+      {listingCount != null && listingCount > 0 ? (
+        <p className="mt-3 text-lg font-medium text-white/90 sm:text-xl">
+          <span className="text-blue-300 font-bold">{listingCount.toLocaleString()}</span> properties listed
+        </p>
+      ) : (
+        <p className="mt-1 max-w-2xl text-base text-white/80 sm:text-lg">
+          Real photos. Real prices. No broker fees.
+        </p>
+      )}
     </div>
   )
 }

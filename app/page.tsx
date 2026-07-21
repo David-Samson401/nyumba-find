@@ -163,20 +163,20 @@ export default async function Home({
   if (sortOrder) chips.push({ key: 'sort', label: SORT_LABELS[sortOrder] ?? sortOrder })
 
   return (
-    <div className="relative min-h-screen bg-[#f8f9fb]">
+    <div className="relative min-h-screen bg-[#faf8f5]">
       {/* ── Navbar ── */}
       <Header />
 
-      {/* ── Hero + filter background wrapper ── */}
+      {/* ── Hero wrapper ── */}
       <section
-        className="relative -mt-[57px] overflow-hidden rounded-b-[20px] bg-cover bg-center"
+        className="relative -mt-[57px] overflow-hidden rounded-b-[20px] bg-gray-800 bg-cover bg-center"
         style={{
           backgroundImage:
             'url("https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=1200&q=80&fit=crop&auto=format")',
         }}
       >
-        {/* Subtle dark overlay for text readability */}
-        <div className="pointer-events-none absolute inset-0 bg-black/30" />
+        {/* Gradient overlay for text readability — stronger at top and bottom */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/50" />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -185,7 +185,7 @@ export default async function Home({
         />
 
         {/* Hero content */}
-        <AnimatedHero />
+        <AnimatedHero listingCount={listings.length} />
 
           {/* Hero search bar */}
           <form method="GET" action="/" className="relative z-10 -mt-4 mb-4 flex w-full justify-center px-4 sm:px-6">
@@ -241,7 +241,7 @@ export default async function Home({
           </div>
 
           {/* Search hint pills */}
-          <div className="relative z-10 mb-4 hidden flex-wrap items-center justify-center gap-2 px-4 sm:flex sm:px-6">
+          <div className="relative z-10 pb-8 hidden flex-wrap items-center justify-center gap-2 px-4 sm:flex sm:px-6">
             <span className="py-1 text-xs text-white/40">Try:</span>
             <Link
               href="/?search=bedsitter+in+Kilimani"
@@ -262,59 +262,59 @@ export default async function Home({
               2 bedroom Westlands
             </Link>
           </div>
-
-        {/* ── Filter bar — inside hero, sharing background, rounded bottom ── */}
-        <div className="relative z-10 mx-4 rounded-t-2xl bg-white/90 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-md sm:mx-6">
-          <div className="mx-auto max-w-6xl">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
-                  {listings.length} {listings.length === 1 ? 'property' : 'properties'}
-                  {searchQuery && (
-                    <>
-                      {' '}
-                      &middot; &ldquo;{searchQuery}&rdquo;
-                    </>
-                  )}
-                </span>
-                {hasFilters && (
-                  <Link
-                    href="/"
-                    className="text-sm text-blue-600 underline transition hover:text-blue-800"
-                  >
-                    Clear all
-                  </Link>
-                )}
-              </div>
-              <FilterBar
-                price={priceFilter}
-                beds={bedsFilter}
-                water={waterFilter}
-                sort={sortOrder}
-                search={searchQuery}
-              />
-            </div>
-
-            {/* Active filter chips */}
-            {chips.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {chips.map((chip) => (
-                  <Link
-                    key={chip.key}
-                    href={removeFilterUrl(chip.key)}
-                    className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
-                  >
-                    {chip.label}
-                    <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                      <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
-                    </svg>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
       </section>
+
+      {/* ── Filter bar — outside hero overflow, overlaps hero bottom curve ── */}
+      <div className="relative z-20 -mt-2 mx-4 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_-2px_16px_rgba(0,0,0,0.08),0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md sm:mx-6">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
+                {listings.length} {listings.length === 1 ? 'property' : 'properties'}
+                {searchQuery && (
+                  <>
+                    {' '}
+                    &middot; &ldquo;{searchQuery}&rdquo;
+                  </>
+                )}
+              </span>
+              {hasFilters && (
+                <Link
+                  href="/"
+                  className="text-sm text-blue-600 underline transition hover:text-blue-800"
+                >
+                  Clear all
+                </Link>
+              )}
+            </div>
+            <FilterBar
+              price={priceFilter}
+              beds={bedsFilter}
+              water={waterFilter}
+              sort={sortOrder}
+              search={searchQuery}
+            />
+          </div>
+
+          {/* Active filter chips */}
+          {chips.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {chips.map((chip) => (
+                <Link
+                  key={chip.key}
+                  href={removeFilterUrl(chip.key)}
+                  className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                >
+                  {chip.label}
+                  <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                  </svg>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
       <PageGlow />
 
@@ -326,7 +326,8 @@ export default async function Home({
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
-            Failed to load listings: {error.message}
+            <p className="font-medium">Could not load listings</p>
+            <p className="mt-1 text-red-600">Check that your Supabase project is running and the <code className="rounded bg-red-100 px-1 text-xs">listings</code> table exists. Try refreshing the page.</p>
           </div>
         )}
 
@@ -336,18 +337,37 @@ export default async function Home({
             <span className="mb-4 text-6xl" aria-hidden="true">
               🏠
             </span>
-            <h2 className="text-lg font-semibold text-gray-900">
-              No listings found
-            </h2>
-            <p className="mt-1 max-w-xs text-sm text-gray-500">
-              Try adjusting your filters or check back later for new properties.
-            </p>
-            <Link
-              href="/add-listing"
-              className="mt-6 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-            >
-              Be the first to post
-            </Link>
+            {hasFilters ? (
+              <>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  No listings match your filters
+                </h2>
+                <p className="mt-1 max-w-xs text-sm text-gray-500">
+                  Try broadening your search or removing some filters.
+                </p>
+                <Link
+                  href="/"
+                  className="mt-6 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                >
+                  Clear all filters
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  No listings yet
+                </h2>
+                <p className="mt-1 max-w-xs text-sm text-gray-500">
+                  Be the first to post a property and start reaching potential tenants across Nairobi.
+                </p>
+                <Link
+                  href="/add-listing"
+                  className="mt-6 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30"
+                >
+                  Post your first listing
+                </Link>
+              </>
+            )}
           </div>
         )}
 
