@@ -111,6 +111,16 @@ export default function ListingRow({ listing, onDeleted }: ListingRowProps) {
             <path d="M12.233 2.075a1.5 1.5 0 0 1 2.006.356l1.674 2.232a1.5 1.5 0 0 1-.356 2.006l-7.185 4.79a1.5 1.5 0 0 1-.356-.356l4.79-7.185a1.5 1.5 0 0 1 1.763-2.995l2.232 1.674a.75.75 0 0 1 .132.098l-2.7-3.62Z" />
           </svg>
         </Link>
+        <Link
+          href={`/listing/${listing.id}/edit`}
+          className="rounded-lg p-2 text-gray-400 transition hover:bg-blue-50 hover:text-blue-600"
+          aria-label="Edit listing"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M15.75 1a2.25 2.25 0 0 1 1.591 3.841L17 5.183l.659.659a2.25 2.25 0 1 1-3.182 3.182l-.659-.659-3.182 3.182a2.25 2.25 0 0 1-3.182-3.182l3.182-3.182-.659-.659A2.25 2.25 0 0 1 15.75 1ZM8.97 10.47l3.182-3.182-1.591-1.591L7.379 8.879 8.97 10.47Z" clipRule="evenodd" />
+            <path d="M3.5 4.25a.75.75 0 0 0-1.5 0v11.5c0 .966.784 1.75 1.75 1.75h11.5a.75.75 0 0 0 0-1.5H3.75a.25.25 0 0 1-.25-.25V4.25Z" />
+          </svg>
+        </Link>
         {listing.status === 'available' && (
           <button
             className="rounded-lg p-2 text-amber-500 transition hover:bg-amber-50 hover:text-amber-600"
