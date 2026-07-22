@@ -1,0 +1,10 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "supabase": {
+      "type": "local",
+      "command": ["npx", "-y", "dotenv-cli", "-e", ".env.mcp", "--", "npx", "-y", "@supabase/mcp-server-supabase"],
+      "enabled": true
+    }
+  }
+}

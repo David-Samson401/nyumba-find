@@ -5,6 +5,7 @@ import ListingCard from '@/app/components/listing-card'
 import FilterBar from '@/app/components/filter-bar'
 import Header from '@/app/components/header'
 import RippleButton from '@/app/components/ripple-button'
+import { Search } from 'lucide-react'
 import { AnimatedHero } from '@/components/ui/animated-hero'
 import { PageGlow } from '@/components/ui/page-glow'
 
@@ -206,20 +207,7 @@ export default async function Home({
                 variant="primary"
                 className="flex items-center justify-center gap-2 px-4 py-3 text-sm sm:px-5 sm:py-3.5"
               >
-                <svg className="h-4 w-4 sm:hidden" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path
-                    fillRule="evenodd"
-                    d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <svg className="hidden h-4 w-4 sm:inline" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path
-                    fillRule="evenodd"
-                    d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                <Search className="h-6 w-6" />
                 <span className="hidden sm:inline">Search</span>
               </RippleButton>
             </div>
