@@ -86,6 +86,18 @@ export async function createConversation(listingId: string, userId: string, acce
     if (msgError) {
       console.error('[createConversation] message insert error:', msgError.message)
     }
+
+    try {
+      await supabase.rpc('create_notification', {
+        p_user_id: listing.landlord_id,
+        p_type: 'inquiry',
+        p_title: 'New inquiry',
+        p_description: `Someone is interested in "${listing.title}"`,
+        p_link: `/messages?c=${conv.id}`,
+      })
+    } catch (e: unknown) {
+      console.error('[createConversation] notification error:', e instanceof Error ? e.message : e)
+    }
   }
 
   revalidatePath('/messages')
@@ -164,6 +176,27 @@ export async function sendMessage(conversationId: string, content: string, userI
   })
 
   if (error) throw new Error(error.message)
+
+  const { data: conv } = await supabase
+    .from('conversations')
+    .select('tenant_id, landlord_id')
+    .eq('id', conversationId)
+    .single()
+
+  if (conv) {
+    const recipientId = conv.tenant_id === userId ? conv.landlord_id : conv.tenant_id
+    try {
+      await supabase.rpc('create_notification', {
+        p_user_id: recipientId,
+        p_type: 'message',
+        p_title: 'New message',
+        p_description: trimmed.slice(0, 100) + (trimmed.length > 100 ? '...' : ''),
+        p_link: `/messages?c=${conversationId}`,
+      })
+    } catch (e: unknown) {
+      console.error('[sendMessage] notification error:', e instanceof Error ? e.message : e)
+    }
+  }
 
   revalidatePath('/messages')
 }

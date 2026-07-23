@@ -12,12 +12,32 @@ export type ListingFormState = {
 } | null
 
 function isValidStorageUrl(url: string): boolean {
-  return (
-    typeof url === 'string' &&
-    url.startsWith('https://') &&
-    url.includes('/storage/v1/object/public/listing-images/') &&
-    url.length > 100
-  )
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+    const storageHost = new URL(supabaseUrl).hostname
+    const parsed = new URL(url)
+    return (
+      parsed.hostname === storageHost &&
+      parsed.pathname.startsWith('/storage/v1/object/public/listing-images/') &&
+      parsed.pathname.length > 50
+    )
+  } catch {
+    return false
+  }
+}
+
+const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+async function validateImageContent(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(5000) })
+    const contentType = (res.headers.get('content-type') || '').split(';')[0].trim()
+    const contentLength = parseInt(res.headers.get('content-length') || '0', 10)
+    return res.ok && ACCEPTED_IMAGE_TYPES.has(contentType) && contentLength > 0 && contentLength <= MAX_IMAGE_BYTES
+  } catch {
+    return false
+  }
 }
 
 export async function createListing(
@@ -110,6 +130,16 @@ export async function createListing(
     }
   }
 
+  const contentResults = await Promise.all(validImages.map(validateImageContent))
+  const verifiedImages = validImages.filter((_, i) => contentResults[i])
+  if (verifiedImages.length < validImages.length) {
+    console.error('[createListing] Rejected URLs with invalid content:', validImages.filter((_, i) => !contentResults[i]))
+    return {
+      success: false,
+      message: 'Image validation failed. Some uploaded images could not be verified. Please re-upload.',
+    }
+  }
+
   // Geocode location (non-blocking — listing still creates if geocoding fails)
   let lat: number | null = null
   let lng: number | null = null
@@ -132,7 +162,7 @@ export async function createListing(
       water_availability,
       bedrooms,
       distance_to_cbd_km,
-      images: validImages,
+      images: verifiedImages,
       landlord_id: user.id,
       lat,
       lng,
@@ -147,4 +177,130 @@ export async function createListing(
 
   revalidatePath('/')
   redirect(`/listing/${inserted.id}`)
+}
+
+export async function updateListing(
+  _prevState: ListingFormState,
+  formData: FormData
+): Promise<ListingFormState> {
+  const accessToken = (formData.get('_accessToken') as string) || ''
+  const listingId = (formData.get('_listingId') as string) || ''
+
+  if (!listingId) {
+    return { success: false, message: 'Listing ID is required.' }
+  }
+
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      },
+    }
+  )
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) {
+    return { success: false, message: 'Authentication required. Please sign in.' }
+  }
+
+  const { data: existing } = await supabase
+    .from('listings')
+    .select('id, landlord_id')
+    .eq('id', listingId)
+    .single()
+
+  if (!existing || existing.landlord_id !== user.id) {
+    return { success: false, message: 'You do not have permission to edit this listing.' }
+  }
+
+  const title = (formData.get('title') as string)?.trim()
+  const priceRaw = formData.get('price') as string
+  const location = (formData.get('location') as string)?.trim()
+  const water_availability = formData.get('water_availability') as string
+  const bedroomsRaw = formData.get('bedrooms') as string
+  const distanceRaw = (formData.get('distance_to_cbd_km') as string)?.trim()
+
+  const price = parseInt(priceRaw, 10)
+  const bedrooms = parseInt(bedroomsRaw, 10)
+  const distance_to_cbd_km = distanceRaw ? parseFloat(distanceRaw) : null
+
+  if (!title || !location || !water_availability) {
+    return { success: false, message: 'Please fill in all fields.' }
+  }
+  if (isNaN(price) || price <= 0) {
+    return { success: false, message: 'Please enter a valid price.' }
+  }
+  if (isNaN(bedrooms) || bedrooms < 0) {
+    return { success: false, message: 'Please enter a valid number of bedrooms.' }
+  }
+  if (!['constant', 'intermittent', 'none'].includes(water_availability)) {
+    return { success: false, message: 'Invalid water availability value.' }
+  }
+  if (distance_to_cbd_km !== null && (isNaN(distance_to_cbd_km) || distance_to_cbd_km < 0)) {
+    return { success: false, message: 'Please enter a valid distance to CBD.' }
+  }
+
+  const imagesRaw = formData.get('images') as string | null
+  let images: string[] = []
+  if (imagesRaw) {
+    try {
+      const parsed: unknown = JSON.parse(imagesRaw)
+      if (Array.isArray(parsed)) {
+        images = parsed.filter((u): u is string => typeof u === 'string')
+      }
+    } catch {}
+  }
+
+  const validImages = images.filter(isValidStorageUrl)
+  if (images.length > 0 && validImages.length !== images.length) {
+    return {
+      success: false,
+      message: 'Image validation failed. Please re-upload your images.',
+    }
+  }
+
+  if (validImages.length > 0) {
+    const contentResults = await Promise.all(validImages.map(validateImageContent))
+    const verifiedImages = validImages.filter((_, i) => contentResults[i])
+    if (verifiedImages.length < validImages.length) {
+      return {
+        success: false,
+        message: 'Image verification failed. Please re-upload your images.',
+      }
+    }
+  }
+
+  let lat: number | null = null
+  let lng: number | null = null
+  try {
+    const coords = await geocodeLocation(location)
+    if (coords) { lat = coords.lat; lng = coords.lng }
+  } catch {}
+
+  const updateData: Record<string, unknown> = {
+    title, price, location, water_availability, bedrooms, distance_to_cbd_km,
+    lat, lng,
+  }
+
+  if (validImages.length > 0) {
+    updateData.images = validImages
+  }
+
+  const { error } = await supabase
+    .from('listings')
+    .update(updateData)
+    .eq('id', listingId)
+
+  if (error) {
+    console.error('[updateListing] Supabase error:', error)
+    return { success: false, message: `Could not update listing: ${error.message}` }
+  }
+
+  revalidatePath('/')
+  revalidatePath('/dashboard')
+  revalidatePath('/listing/' + listingId)
+  redirect(`/listing/${listingId}`)
 }

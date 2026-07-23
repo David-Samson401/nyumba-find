@@ -59,7 +59,7 @@ async function uploadToStorage(
 
     const { error: uploadError } = await supabase.storage
       .from(BUCKET)
-      .upload(filePath, file, { contentType })
+      .upload(filePath, file, { contentType, cacheControl: '3600' })
 
     if (uploadError) {
       throw new Error(`Upload failed for image ${i + 1}: ${uploadError.message}`)
