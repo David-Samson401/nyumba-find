@@ -1,14 +1,13 @@
--- NyumbaFind: boosts table for premium listing promotions
+-- NyumbaFind: simplified boosts table (free MVP — payment deferred)
 
 CREATE TABLE IF NOT EXISTS boosts (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   listing_id UUID NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  stripe_session_id TEXT NOT NULL UNIQUE,
   tier TEXT NOT NULL CHECK (tier IN ('basic', 'premium', 'ultra')),
-  amount_kes INTEGER NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'expired', 'refunded')),
-  starts_at TIMESTAMPTZ,
+  amount_kes INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired')),
+  starts_at TIMESTAMPTZ DEFAULT now(),
   expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT now()
 );

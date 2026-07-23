@@ -1,87 +1,82 @@
 'use server'
 
-import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
+import { revalidatePath } from 'next/cache'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder')
+const TIER_DAYS: Record<string, number> = { basic: 7, premium: 14, ultra: 30 }
 
-const TIER_PRICES: Record<string, { amount: number; days: number }> = {
-  basic: { amount: 500, days: 7 },
-  premium: { amount: 1000, days: 14 },
-  ultra: { amount: 2500, days: 30 },
+function getServerSupabase(accessToken: string) {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    }
+  )
 }
 
-export async function createBoostCheckout(
+export async function activateFreeBoost(
   listingId: string,
   tier: string,
   userId: string,
   accessToken: string
-): Promise<{ url: string } | { error: string }> {
-  const tierData = TIER_PRICES[tier]
-  if (!tierData) return { error: 'Invalid boost tier.' }
+): Promise<{ success: true } | { error: string }> {
+  const days = TIER_DAYS[tier]
+  if (!days) return { error: 'Invalid boost tier.' }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-      global: { headers: { Authorization: `Bearer ${accessToken}` } },
-    }
-  )
+  const supabase = getServerSupabase(accessToken)
 
-  const { data: listing, error: listingError } = await supabase
+  const { data: listing } = await supabase
     .from('listings')
-    .select('id, title, landlord_id')
+    .select('id, landlord_id')
     .eq('id', listingId)
     .single()
 
-  if (listingError || !listing) return { error: 'Listing not found.' }
-  if (listing.landlord_id !== userId) return { error: 'You do not own this listing.' }
+  if (!listing || listing.landlord_id !== userId) {
+    return { error: 'You do not own this listing.' }
+  }
 
-  const tierLabel = tier.charAt(0).toUpperCase() + tier.slice(1)
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  const { data: existing } = await supabase
+    .from('boosts')
+    .select('id')
+    .eq('listing_id', listingId)
+    .eq('status', 'active')
+    .limit(1)
+
+  if (existing && existing.length > 0) {
+    return { error: 'This listing already has an active boost.' }
+  }
+
+  await supabase.from('boosts').insert({
+    listing_id: listingId,
+    user_id: userId,
+    tier,
+    starts_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + days * 86_400_000).toISOString(),
+  })
+
+  await supabase.from('listings').update({ is_featured: true }).eq('id', listingId)
 
   try {
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
-      line_items: [{
-        price_data: {
-          currency: 'kes',
-          product_data: {
-            name: `NyumbaFind ${tierLabel} Boost`,
-            description: `Boost for "${listing.title}" — ${tierData.days} days`,
-          },
-          unit_amount: tierData.amount * 100,
-        },
-        quantity: 1,
-      }],
-      mode: 'payment',
-      success_url: `${baseUrl}/premium?success=true`,
-      cancel_url: `${baseUrl}/premium?canceled=true`,
-      metadata: {
-        listing_id: listingId,
-        tier,
-        user_id: userId,
-      },
+    await supabase.rpc('create_notification', {
+      p_user_id: userId,
+      p_type: 'boost',
+      p_title: 'Boost activated',
+      p_description: `Your listing has been boosted for ${days} days!`,
+      p_link: `/listing/${listingId}`,
     })
-
-    return { url: session.url! }
-  } catch (err) {
-    console.error('[createBoostCheckout] Stripe error:', err)
-    return { error: 'Payment setup failed. Please try again.' }
+  } catch (e) {
+    console.error('[activateFreeBoost] notification:', e instanceof Error ? e.message : e)
   }
+
+  revalidatePath('/premium')
+  revalidatePath('/dashboard')
+  return { success: true }
 }
 
 export async function getUserListings(userId: string, accessToken: string) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-      global: { headers: { Authorization: `Bearer ${accessToken}` } },
-    }
-  )
-
+  const supabase = getServerSupabase(accessToken)
   const { data, error } = await supabase
     .from('listings')
     .select('id, title')
@@ -93,22 +88,14 @@ export async function getUserListings(userId: string, accessToken: string) {
 }
 
 export async function getActiveBoosts(userId: string, accessToken: string) {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-      global: { headers: { Authorization: `Bearer ${accessToken}` } },
-    }
-  )
-
-  const { data, error } = await supabase
+  const supabase = getServerSupabase(accessToken)
+  const { data } = await supabase
     .from('boosts')
-    .select('id, listing_id, tier, amount_kes, status, starts_at, expires_at, created_at, listings(title)')
+    .select('id, listing_id, tier, starts_at, expires_at, listings!inner(title)')
     .eq('user_id', userId)
     .eq('status', 'active')
+    .gte('expires_at', new Date().toISOString())
     .order('created_at', { ascending: false })
 
-  if (error || !data) return []
-  return data
+  return data ?? []
 }
