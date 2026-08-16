@@ -27,6 +27,12 @@ function MessagesContent() {
     router.replace('/messages', { scroll: false })
   }
 
+  function handleConversationDelete(id: string) {
+    if (activeId === id) {
+      setActiveId('')
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -71,6 +77,7 @@ function MessagesContent() {
           activeId={activeId}
           onSelect={handleSelect}
           onClose={() => setShowSidebar(false)}
+          onDelete={handleConversationDelete}
         />
       </div>
       <div className={`${showSidebar ? 'hidden' : 'flex'} sm:flex flex-1 flex-col overflow-hidden`}>

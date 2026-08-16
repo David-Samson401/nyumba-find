@@ -3,12 +3,13 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/app/lib/supabase/client'
 import { useAuth } from '@/app/components/auth-provider'
-import { getConversations, type Conversation } from '../actions'
+import { getConversations, deleteConversation, type Conversation } from '../actions'
 
 interface Props {
   activeId: string
   onSelect: (id: string) => void
   onClose?: () => void
+  onDelete?: (id: string) => void
 }
 
 function timeAgo(dateStr: string): string {
@@ -25,7 +26,7 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(days / 7)}w`
 }
 
-export default function ConversationSidebar({ activeId, onSelect, onClose }: Props) {
+export default function ConversationSidebar({ activeId, onSelect, onClose, onDelete }: Props) {
   const { user } = useAuth()
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [loading, setLoading] = useState(true)
@@ -47,6 +48,22 @@ export default function ConversationSidebar({ activeId, onSelect, onClose }: Pro
     })()
     return () => { cancelled = true }
   }, [user])
+
+  async function handleDelete(id: string, e: React.MouseEvent) {
+    e.stopPropagation() // Prevent selecting the conversation
+    if (!user) return
+    if (!confirm('Delete this conversation? This cannot be undone.')) return
+    
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      await deleteConversation(id, user.id, session.access_token)
+      setConversations(prev => prev.filter(c => c.id !== id))
+      if (onDelete) onDelete(id)
+    } catch (err) {
+      console.error('[ConversationSidebar] delete error:', err)
+    }
+  }
 
   return (
     <>
@@ -79,7 +96,7 @@ export default function ConversationSidebar({ activeId, onSelect, onClose }: Pro
             <div
               key={c.id}
               onClick={() => onSelect(c.id)}
-              className={`flex cursor-pointer items-start gap-3 px-4 py-3 border-l-4 transition-all duration-200 ${
+              className={`group flex cursor-pointer items-start gap-3 px-4 py-3 border-l-4 transition-all duration-200 ${
                 c.id === activeId
                   ? 'border-blue-600 bg-blue-50 shadow-sm shadow-blue-400/10'
                   : 'border-transparent hover:bg-blue-50 hover:shadow-sm hover:shadow-blue-400/10'
@@ -97,11 +114,22 @@ export default function ConversationSidebar({ activeId, onSelect, onClose }: Pro
                 </div>
                 <p className="truncate text-xs text-gray-500">{c.listing_title || c.last_message}</p>
               </div>
-              {c.unread_count > 0 && (
-                <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">
-                  {c.unread_count}
-                </span>
-              )}
+              <div className="flex shrink-0 items-center gap-2">
+                {c.unread_count > 0 && (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">
+                    {c.unread_count}
+                  </span>
+                )}
+                <button
+                  onClick={(e) => handleDelete(c.id, e)}
+                  className="text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-600"
+                  aria-label="Delete conversation"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clipRule="evenodd" />
+                  </svg>
+                </button>
+              </div>
             </div>
           ))
         )}

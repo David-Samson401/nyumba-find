@@ -208,6 +208,13 @@ export async function deleteMessage(messageId: string, userId: string, accessTok
   await supabase.from('messages').delete().eq('id', messageId).eq('sender_id', userId)
 }
 
+export async function deleteConversation(conversationId: string, userId: string, accessToken: string): Promise<void> {
+  const supabase = await getServerSupabase(accessToken)
+
+  // Delete the conversation (messages are cascade deleted)
+  await supabase.from('conversations').delete().eq('id', conversationId)
+}
+
 export async function markConversationRead(conversationId: string, userId: string, accessToken: string): Promise<void> {
   const supabase = await getServerSupabase(accessToken)
 
