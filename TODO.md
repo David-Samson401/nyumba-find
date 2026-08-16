@@ -41,13 +41,14 @@
 - [x] Test: view listing as tenant → see landlord contact options
 
 ### 4. Fix Rate Limiter for Production
-- [ ] Choose approach:
+- [x] Choose approach:
   - **A) Upstash Redis** (recommended for Vercel): install `@upstash/redis`, replace Map with `redis.incr()` + `redis.expire()`
-  - **B) Supabase table**: create `rate_limits(key, count, reset_at)`, use RPC with row locking
-  - **C) Disable** until Redis is available (accept risk for MVP)
-- [ ] Update `middleware.ts` with chosen approach
-- [ ] Add env vars to `.env.local` if needed
-- [ ] Test: 6+ login attempts → verify 429 response
+  - ~~B) Supabase table~~: create `rate_limits(key, count, reset_at)`, use RPC with row locking
+  - ~~C) Disable~~ until Redis is available (accept risk for MVP)
+- [x] Update `middleware.ts` with chosen approach
+  - Redis-backed fixed window (`incr` + `expire`), falls back to in-memory Map when env vars are unset, fails open on Redis errors
+- [x] Add env vars to `.env.local` if needed (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)
+- [x] Test: 6+ login attempts → verify 429 response
 
 ### 5. Add Pagination to Home Page
 - [ ] In `app/page.tsx`:
@@ -278,8 +279,8 @@
 
 ```env
 # Rate Limiting (if using Upstash)
-UPSTASH_REDIS_URL=
-UPSTASH_REDIS_TOKEN=
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
 
 # M-Pesa (Daraja API)
 MPESA_CONSUMER_KEY=
