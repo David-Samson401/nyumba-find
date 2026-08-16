@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '@/app/components/auth-provider'
 import { getUnreadCount } from '@/app/messages/actions'
 import { getUnreadCount as getNotifUnreadCount } from '@/app/notifications/actions'
@@ -115,29 +115,34 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
   }, [])
 
   // Fetch unread counts
-  useEffect(() => {
+  const fetchCounts = useCallback(async () => {
     if (!user || !session?.access_token) {
       setUnreadCount(0)
       setNotifUnreadCount(0)
       return
     }
-    let cancelled = false
-    ;(async () => {
-      try {
-        const [msgCount, notifCount] = await Promise.all([
-          getUnreadCount(user.id, session.access_token),
-          getNotifUnreadCount(user.id, session.access_token),
-        ])
-        if (!cancelled) {
-          setUnreadCount(msgCount)
-          setNotifUnreadCount(notifCount)
-        }
-      } catch {
-        // Silently fail — counts are non-critical
-      }
-    })()
-    return () => { cancelled = true }
-  }, [user?.id, pathname, session?.access_token])
+    try {
+      const [msgCount, notifCount] = await Promise.all([
+        getUnreadCount(user.id, session.access_token),
+        getNotifUnreadCount(user.id, session.access_token),
+      ])
+      setUnreadCount(msgCount)
+      setNotifUnreadCount(notifCount)
+    } catch {
+      // Silently fail — counts are non-critical
+    }
+  }, [user, session?.access_token])
+
+  useEffect(() => {
+    fetchCounts()
+  }, [fetchCounts, pathname])
+
+  // Refresh badges when a message/notification is read elsewhere in the app
+  useEffect(() => {
+    const handler = () => fetchCounts()
+    window.addEventListener('nyumba:unread-updated', handler)
+    return () => window.removeEventListener('nyumba:unread-updated', handler)
+  }, [fetchCounts])
 
   const tabRoutes = ['/map', '/saved', '/messages', '/notifications', '/premium', '/dashboard']
   const activeTabIndex = tabRoutes.findIndex((r) => pathname === r || (r !== '/' && pathname.startsWith(r + '/')))

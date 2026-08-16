@@ -31,7 +31,15 @@ export async function getNotifications(userId: string, accessToken: string): Pro
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
-  if (error || !data) return []
+  if (error) {
+    console.error('[getNotifications] Error:', error.message, 'Code:', error.code)
+    return []
+  }
+  if (!data) {
+    console.warn('[getNotifications] No data returned for user:', userId)
+    return []
+  }
+  console.log('[getNotifications] Found', data.length, 'notifications for user:', userId)
   return data
 }
 
@@ -43,6 +51,11 @@ export async function markAsRead(notificationId: string, accessToken: string): P
 export async function markAllAsRead(userId: string, accessToken: string): Promise<void> {
   const supabase = getServerSupabase(accessToken)
   await supabase.from('notifications').update({ is_read: true }).eq('user_id', userId).eq('is_read', false)
+}
+
+export async function deleteNotification(notificationId: string, accessToken: string): Promise<void> {
+  const supabase = getServerSupabase(accessToken)
+  await supabase.from('notifications').delete().eq('id', notificationId)
 }
 
 export async function getUnreadCount(userId: string, accessToken: string): Promise<number> {

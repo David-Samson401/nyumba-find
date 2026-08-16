@@ -1,11 +1,10 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
 import RippleButton from '@/app/components/ripple-button'
 import { supabase } from '@/app/lib/supabase/client'
 import { useAuth } from '@/app/components/auth-provider'
-import { getMessages, sendMessage, type Message } from '../actions'
+import { getMessages, sendMessage, markConversationRead, deleteMessage, type Message } from '../actions'
 
 function timeFmt(dateStr: string): string {
   const d = new Date(dateStr)
@@ -17,16 +16,17 @@ function timeFmt(dateStr: string): string {
 
 interface Props {
   conversationId: string
-  onMobileBack?: () => void
+  onBack?: () => void
 }
 
-export default function ChatThread({ conversationId, onMobileBack }: Props) {
+export default function ChatThread({ conversationId, onBack }: Props) {
   const { user } = useAuth()
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(true)
   const [newMsg, setNewMsg] = useState('')
   const [sending, setSending] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!user) return
@@ -44,12 +44,19 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
         setMessages(data)
         setLoading(false)
       }
+
+      // Mark messages from the other party as read, then refresh header badges
+      await markConversationRead(conversationId, user.id, session.access_token)
+      window.dispatchEvent(new Event('nyumba:unread-updated'))
     })()
     return () => { cancelled = true }
   }, [conversationId, user])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const container = messagesContainerRef.current
+    if (container) {
+      container.scrollTop = container.scrollHeight
+    }
   }, [messages])
 
   async function handleSend() {
@@ -69,6 +76,19 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
     setSending(false)
   }
 
+  async function handleDeleteMessage(id: string) {
+    if (!user) return
+    if (!confirm('Delete this message?')) return
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      await deleteMessage(id, user.id, session.access_token)
+      setMessages((prev) => prev.filter((m) => m.id !== id))
+    } catch (err) {
+      console.error('[ChatThread] delete error:', err)
+    }
+  }
+
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -81,12 +101,12 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
   return (
     <div className="flex h-full flex-col bg-white sm:rounded-r-2xl">
       <div className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3">
-        <button onClick={onMobileBack} className="sm:hidden text-gray-400 hover:text-gray-600" aria-label="Back to conversations">
+        <button onClick={onBack} className="sm:hidden text-gray-400 hover:text-gray-600" aria-label="Back to conversations">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
         </button>
-        <Link href="/messages" className="hidden sm:flex text-gray-400 hover:text-gray-600" aria-label="Back to messages">
+        <button onClick={onBack} className="hidden sm:flex text-gray-400 hover:text-gray-600" aria-label="Back to messages">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
-        </Link>
+        </button>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fillRule="evenodd" d="M3.43 2.524A41.29 41.29 0 0 1 10 2c2.236 0 4.43.18 6.57.524 1.437.231 2.43 1.49 2.43 2.902v5.148c0 1.413-.993 2.67-2.43 2.902a41.202 41.202 0 0 1-5.183.501.78.78 0 0 0-.528.224l-3.579 3.58A.75.75 0 0 1 6 15.25v-3.443a41.033 41.033 0 0 1-2.57-.33C1.993 11.244 1 9.987 1 8.573V5.426c0-1.413.993-2.67 2.43-2.902Z" clipRule="evenodd" />
@@ -98,7 +118,7 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4">
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto px-4 py-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <svg className="h-6 w-6 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -116,7 +136,7 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
           </div>
         ) : (
           messages.map((msg) => (
-            <div key={msg.id} className={`mb-3 flex ${msg.is_me ? 'justify-end' : 'justify-start'}`}>
+            <div key={msg.id} className={`mb-3 flex group ${msg.is_me ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[75%] ${msg.is_me ? 'order-1' : ''}`}>
                 <div className={`rounded-2xl px-4 py-2.5 text-sm ${
                   msg.is_me
@@ -125,9 +145,22 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
                 }`}>
                   {msg.content}
                 </div>
-                <p className={`mt-0.5 text-[11px] text-gray-400 ${msg.is_me ? 'text-right' : ''}`}>
-                  {timeFmt(msg.created_at)}
-                </p>
+                <div className={`mt-0.5 flex items-center gap-1.5 ${msg.is_me ? 'justify-end' : ''}`}>
+                  <p className="text-[11px] text-gray-400">
+                    {timeFmt(msg.created_at)}
+                  </p>
+                  {msg.is_me && (
+                    <button
+                      onClick={() => handleDeleteMessage(msg.id)}
+                      className="text-gray-500 hover:text-red-600 transition-colors p-0.5"
+                      aria-label="Delete message"
+                    >
+                      <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clipRule="evenodd" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           ))

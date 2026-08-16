@@ -18,10 +18,19 @@ function MessagesContent() {
   function handleSelect(id: string) {
     setActiveId(id)
     setShowSidebar(false)
+    router.replace(`/messages?c=${id}`, { scroll: false })
   }
 
-  function handleMobileBack() {
+  function handleBack() {
+    setActiveId('')
     setShowSidebar(true)
+    router.replace('/messages', { scroll: false })
+  }
+
+  function handleConversationDelete(id: string) {
+    if (activeId === id) {
+      setActiveId('')
+    }
   }
 
   if (isLoading) {
@@ -68,13 +77,14 @@ function MessagesContent() {
           activeId={activeId}
           onSelect={handleSelect}
           onClose={() => setShowSidebar(false)}
+          onDelete={handleConversationDelete}
         />
       </div>
       <div className={`${showSidebar ? 'hidden' : 'flex'} sm:flex flex-1 flex-col overflow-hidden`}>
         {activeId ? (
           <ChatThread
             conversationId={activeId}
-            onMobileBack={handleMobileBack}
+            onBack={handleBack}
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center bg-white sm:rounded-r-2xl">

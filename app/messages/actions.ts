@@ -112,7 +112,7 @@ export async function getConversations(userId: string, accessToken: string): Pro
     .select(`
       id, listing_id, tenant_id, landlord_id, created_at,
       listings!inner(title, images),
-      messages!messages_conversation_id_fkey(id, content, created_at, sender_id)
+      messages!messages_conversation_id_fkey(id, content, created_at, sender_id, read_at)
     `)
     .or(`tenant_id.eq.${userId},landlord_id.eq.${userId}`)
     .order('created_at', { ascending: false })
@@ -121,7 +121,7 @@ export async function getConversations(userId: string, accessToken: string): Pro
 
   return conversations.map((c: any) => {
     const messages = c.messages || []
-    const unreadCount = messages.filter((m: any) => m.sender_id !== userId).length
+    const unreadCount = messages.filter((m: any) => m.sender_id !== userId && !m.read_at).length
     const lastMsg = messages.length > 0 ? messages[messages.length - 1] : null
     const listing = c.listings
     const isTenant = c.tenant_id === userId
@@ -201,6 +201,31 @@ export async function sendMessage(conversationId: string, content: string, userI
   revalidatePath('/messages')
 }
 
+export async function deleteMessage(messageId: string, userId: string, accessToken: string): Promise<void> {
+  const supabase = await getServerSupabase(accessToken)
+
+  // Only allow deleting your own message
+  await supabase.from('messages').delete().eq('id', messageId).eq('sender_id', userId)
+}
+
+export async function deleteConversation(conversationId: string, userId: string, accessToken: string): Promise<void> {
+  const supabase = await getServerSupabase(accessToken)
+
+  // Delete the conversation (messages are cascade deleted)
+  await supabase.from('conversations').delete().eq('id', conversationId)
+}
+
+export async function markConversationRead(conversationId: string, userId: string, accessToken: string): Promise<void> {
+  const supabase = await getServerSupabase(accessToken)
+
+  await supabase
+    .from('messages')
+    .update({ read_at: new Date().toISOString() })
+    .eq('conversation_id', conversationId)
+    .neq('sender_id', userId)
+    .is('read_at', null)
+}
+
 export async function getUnreadCount(userId: string, accessToken: string): Promise<number> {
   const supabase = await getServerSupabase(accessToken)
 
@@ -218,6 +243,7 @@ export async function getUnreadCount(userId: string, accessToken: string): Promi
     .select('*', { count: 'exact', head: true })
     .in('conversation_id', conversationIds)
     .neq('sender_id', userId)
+    .is('read_at', null)
 
   if (countError) return 0
 
