@@ -18,10 +18,13 @@ function MessagesContent() {
   function handleSelect(id: string) {
     setActiveId(id)
     setShowSidebar(false)
+    router.replace(`/messages?c=${id}`, { scroll: false })
   }
 
-  function handleMobileBack() {
+  function handleBack() {
+    setActiveId('')
     setShowSidebar(true)
+    router.replace('/messages', { scroll: false })
   }
 
   if (isLoading) {
@@ -74,7 +77,7 @@ function MessagesContent() {
         {activeId ? (
           <ChatThread
             conversationId={activeId}
-            onMobileBack={handleMobileBack}
+            onBack={handleBack}
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center bg-white sm:rounded-r-2xl">

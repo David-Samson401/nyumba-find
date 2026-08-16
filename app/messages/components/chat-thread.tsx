@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
 import RippleButton from '@/app/components/ripple-button'
 import { supabase } from '@/app/lib/supabase/client'
 import { useAuth } from '@/app/components/auth-provider'
@@ -17,16 +16,17 @@ function timeFmt(dateStr: string): string {
 
 interface Props {
   conversationId: string
-  onMobileBack?: () => void
+  onBack?: () => void
 }
 
-export default function ChatThread({ conversationId, onMobileBack }: Props) {
+export default function ChatThread({ conversationId, onBack }: Props) {
   const { user } = useAuth()
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(true)
   const [newMsg, setNewMsg] = useState('')
   const [sending, setSending] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!user) return
@@ -49,7 +49,10 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
   }, [conversationId, user])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const container = messagesContainerRef.current
+    if (container) {
+      container.scrollTop = container.scrollHeight
+    }
   }, [messages])
 
   async function handleSend() {
@@ -81,12 +84,12 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
   return (
     <div className="flex h-full flex-col bg-white sm:rounded-r-2xl">
       <div className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3">
-        <button onClick={onMobileBack} className="sm:hidden text-gray-400 hover:text-gray-600" aria-label="Back to conversations">
+        <button onClick={onBack} className="sm:hidden text-gray-400 hover:text-gray-600" aria-label="Back to conversations">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
         </button>
-        <Link href="/messages" className="hidden sm:flex text-gray-400 hover:text-gray-600" aria-label="Back to messages">
+        <button onClick={onBack} className="hidden sm:flex text-gray-400 hover:text-gray-600" aria-label="Back to messages">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
-        </Link>
+        </button>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fillRule="evenodd" d="M3.43 2.524A41.29 41.29 0 0 1 10 2c2.236 0 4.43.18 6.57.524 1.437.231 2.43 1.49 2.43 2.902v5.148c0 1.413-.993 2.67-2.43 2.902a41.202 41.202 0 0 1-5.183.501.78.78 0 0 0-.528.224l-3.579 3.58A.75.75 0 0 1 6 15.25v-3.443a41.033 41.033 0 0 1-2.57-.33C1.993 11.244 1 9.987 1 8.573V5.426c0-1.413.993-2.67 2.43-2.902Z" clipRule="evenodd" />
@@ -98,7 +101,7 @@ export default function ChatThread({ conversationId, onMobileBack }: Props) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4">
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto px-4 py-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <svg className="h-6 w-6 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
