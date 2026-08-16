@@ -152,7 +152,7 @@ export default function ChatThread({ conversationId, onBack }: Props) {
                   {msg.is_me && (
                     <button
                       onClick={() => handleDeleteMessage(msg.id)}
-                      className="text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-500"
+                      className="text-gray-400 hover:text-red-500 transition-colors"
                       aria-label="Delete message"
                     >
                       <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
