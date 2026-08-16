@@ -201,6 +201,13 @@ export async function sendMessage(conversationId: string, content: string, userI
   revalidatePath('/messages')
 }
 
+export async function deleteMessage(messageId: string, userId: string, accessToken: string): Promise<void> {
+  const supabase = await getServerSupabase(accessToken)
+
+  // Only allow deleting your own message
+  await supabase.from('messages').delete().eq('id', messageId).eq('sender_id', userId)
+}
+
 export async function markConversationRead(conversationId: string, userId: string, accessToken: string): Promise<void> {
   const supabase = await getServerSupabase(accessToken)
 

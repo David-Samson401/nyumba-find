@@ -53,6 +53,11 @@ export async function markAllAsRead(userId: string, accessToken: string): Promis
   await supabase.from('notifications').update({ is_read: true }).eq('user_id', userId).eq('is_read', false)
 }
 
+export async function deleteNotification(notificationId: string, accessToken: string): Promise<void> {
+  const supabase = getServerSupabase(accessToken)
+  await supabase.from('notifications').delete().eq('id', notificationId)
+}
+
 export async function getUnreadCount(userId: string, accessToken: string): Promise<number> {
   const supabase = getServerSupabase(accessToken)
   const { count, error } = await supabase

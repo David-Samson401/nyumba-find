@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
 import { supabase } from '@/app/lib/supabase/client'
-import { getNotifications, markAsRead as markReadAction, markAllAsRead as markAllReadAction, type NotificationItem } from './actions'
+import { getNotifications, markAsRead as markReadAction, markAllAsRead as markAllReadAction, deleteNotification as deleteNotificationAction, type NotificationItem } from './actions'
 
 type NotificationType = 'message' | 'view' | 'inquiry' | 'boost' | 'system'
 
@@ -161,16 +161,24 @@ export default function NotificationsPage() {
     }
   }
 
-  function deleteNotification(id: string) {
+  async function deleteNotification(id: string) {
     setDeleting((prev) => new Set(prev).add(id))
-    setTimeout(() => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
+        await deleteNotificationAction(id, session.access_token)
+      }
       setNotifications((prev) => prev.filter((n) => n.id !== id))
+      window.dispatchEvent(new Event('nyumba:unread-updated'))
+    } catch (err) {
+      console.error('[Notifications] delete error:', err)
+    } finally {
       setDeleting((prev) => {
         const next = new Set(prev)
         next.delete(id)
         return next
       })
-    }, 200)
+    }
   }
 
   function handleNotificationClick(n: NotificationUI) {

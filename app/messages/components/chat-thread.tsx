@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import RippleButton from '@/app/components/ripple-button'
 import { supabase } from '@/app/lib/supabase/client'
 import { useAuth } from '@/app/components/auth-provider'
-import { getMessages, sendMessage, markConversationRead, type Message } from '../actions'
+import { getMessages, sendMessage, markConversationRead, deleteMessage, type Message } from '../actions'
 
 function timeFmt(dateStr: string): string {
   const d = new Date(dateStr)
@@ -76,6 +76,19 @@ export default function ChatThread({ conversationId, onBack }: Props) {
     setSending(false)
   }
 
+  async function handleDeleteMessage(id: string) {
+    if (!user) return
+    if (!confirm('Delete this message?')) return
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      await deleteMessage(id, user.id, session.access_token)
+      setMessages((prev) => prev.filter((m) => m.id !== id))
+    } catch (err) {
+      console.error('[ChatThread] delete error:', err)
+    }
+  }
+
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -123,7 +136,7 @@ export default function ChatThread({ conversationId, onBack }: Props) {
           </div>
         ) : (
           messages.map((msg) => (
-            <div key={msg.id} className={`mb-3 flex ${msg.is_me ? 'justify-end' : 'justify-start'}`}>
+            <div key={msg.id} className={`mb-3 flex group ${msg.is_me ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[75%] ${msg.is_me ? 'order-1' : ''}`}>
                 <div className={`rounded-2xl px-4 py-2.5 text-sm ${
                   msg.is_me
@@ -132,9 +145,22 @@ export default function ChatThread({ conversationId, onBack }: Props) {
                 }`}>
                   {msg.content}
                 </div>
-                <p className={`mt-0.5 text-[11px] text-gray-400 ${msg.is_me ? 'text-right' : ''}`}>
-                  {timeFmt(msg.created_at)}
-                </p>
+                <div className={`mt-0.5 flex items-center gap-1.5 ${msg.is_me ? 'justify-end' : ''}`}>
+                  <p className="text-[11px] text-gray-400">
+                    {timeFmt(msg.created_at)}
+                  </p>
+                  {msg.is_me && (
+                    <button
+                      onClick={() => handleDeleteMessage(msg.id)}
+                      className="text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-500"
+                      aria-label="Delete message"
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clipRule="evenodd" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           ))
