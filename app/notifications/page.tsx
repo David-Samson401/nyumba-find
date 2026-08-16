@@ -145,14 +145,20 @@ export default function NotificationsPage() {
       prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
     )
     const { data: { session } } = await supabase.auth.getSession()
-    if (session) { markReadAction(id, session.access_token) }
+    if (session) {
+      await markReadAction(id, session.access_token)
+      window.dispatchEvent(new Event('nyumba:unread-updated'))
+    }
   }
 
   async function markAllAsRead() {
     if (!user) return
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
     const { data: { session } } = await supabase.auth.getSession()
-    if (session) { markAllReadAction(user.id, session.access_token) }
+    if (session) {
+      await markAllReadAction(user.id, session.access_token)
+      window.dispatchEvent(new Event('nyumba:unread-updated'))
+    }
   }
 
   function deleteNotification(id: string) {

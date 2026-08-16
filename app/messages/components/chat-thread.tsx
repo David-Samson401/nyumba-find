@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import RippleButton from '@/app/components/ripple-button'
 import { supabase } from '@/app/lib/supabase/client'
 import { useAuth } from '@/app/components/auth-provider'
-import { getMessages, sendMessage, type Message } from '../actions'
+import { getMessages, sendMessage, markConversationRead, type Message } from '../actions'
 
 function timeFmt(dateStr: string): string {
   const d = new Date(dateStr)
@@ -44,6 +44,10 @@ export default function ChatThread({ conversationId, onBack }: Props) {
         setMessages(data)
         setLoading(false)
       }
+
+      // Mark messages from the other party as read, then refresh header badges
+      await markConversationRead(conversationId, user.id, session.access_token)
+      window.dispatchEvent(new Event('nyumba:unread-updated'))
     })()
     return () => { cancelled = true }
   }, [conversationId, user])
