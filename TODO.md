@@ -30,15 +30,15 @@
 - [x] Test: send a message → check notifications page for recipient
 
 ### 3. Add Landlord Phone/WhatsApp to Listing Detail
-- [ ] Create migration: add `phone_visible` boolean (default true) to `profiles`
-- [ ] In `app/listing/[id]/page.tsx`:
+- [x] Create migration: add `phone_visible` boolean (default true) to `profiles`
+- [x] In `app/listing/[id]/page.tsx`:
   - Fetch landlord profile: `profiles.full_name, phone, whatsapp, location, created_at`
   - Display "About the Landlord" card with name, member since, location
   - Show phone number (if `phone_visible = true`) with click-to-call
   - Show WhatsApp button (deep link: `https://wa.me/254XXXXXXXXX`)
   - Respect privacy setting
-- [ ] In `app/profile/page.tsx` → wire the phone visibility toggle to the DB column
-- [ ] Test: view listing as tenant → see landlord contact options
+- [x] In `app/profile/page.tsx` → wire the phone visibility toggle to the DB column
+- [x] Test: view listing as tenant → see landlord contact options
 
 ### 4. Fix Rate Limiter for Production
 - [ ] Choose approach:

@@ -8,6 +8,7 @@ import ContactLandlordButton from './contact-button'
 import { WaterBadge } from '@/app/components/water-badge'
 import { PageGlow } from '@/components/ui/page-glow'
 import { timeAgo } from '@/lib/utils'
+import { formatPhone } from '@/app/lib/phone'
 import ViewTracker from './view-tracker'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -24,6 +25,16 @@ type Listing = {
   is_featured: boolean
   views: number
   distance_to_cbd_km: number | null
+  landlord_id: string | null
+}
+
+type LandlordProfile = {
+  full_name: string | null
+  phone: string | null
+  whatsapp: string | null
+  location: string | null
+  created_at: string | null
+  phone_visible: boolean
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -78,6 +89,16 @@ export default async function ListingDetailPage({
   const typed = listing as Listing
   const validImages = (typed.images ?? []).filter(isValidStorageUrl)
   const heroImage = validImages[0] ?? null
+
+  let landlord: LandlordProfile | null = null
+  if (typed.landlord_id) {
+    const { data: profileData } = await supabase
+      .from('profiles')
+      .select('full_name, phone, whatsapp, location, created_at, phone_visible')
+      .eq('id', typed.landlord_id)
+      .maybeSingle()
+    landlord = profileData as LandlordProfile | null
+  }
 
   return (
     <div className="relative min-h-screen bg-[#faf8f5]">
@@ -204,6 +225,69 @@ export default async function ListingDetailPage({
                       />
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* About the Landlord */}
+            {landlord && (
+              <div className="mt-8 border-t border-gray-100 pt-6">
+                <h2 className="text-sm font-semibold text-gray-900 mb-4">About the Landlord</h2>
+                <div className="rounded-xl bg-gray-50 p-5">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-lg font-bold text-white">
+                      {landlord.full_name
+                        ? landlord.full_name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+                        : '?'}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-base font-semibold text-gray-900">
+                        {landlord.full_name || 'Property Owner'}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
+                        {landlord.created_at && (
+                          <span>Member since {new Date(landlord.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                        )}
+                        {landlord.location && (
+                          <span className="flex items-center gap-0.5">
+                            <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                              <path fillRule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 0 0 .281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 1 0 3 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 0 0 2.273 1.765 11.842 11.842 0 0 0 .976.544l.062.029.018.008.006.003ZM10 11.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z" clipRule="evenodd" />
+                            </svg>
+                            {landlord.location}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(landlord.phone_visible && landlord.phone) || landlord.whatsapp ? (
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-200 pt-4">
+                      {landlord.phone_visible && landlord.phone && (
+                        <a
+                          href={`tel:${landlord.phone}`}
+                          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                        >
+                          <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fillRule="evenodd" d="M2 3.5A1.5 1.5 0 013.5 2h1.148a1.5 1.5 0 011.465 1.175l.716 3.223a1.5 1.5 0 01-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 006.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 011.767-1.052l3.223.716A1.5 1.5 0 0118 15.352V16.5a1.5 1.5 0 01-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 012.43 8.326 13.019 13.019 0 012 5V3.5z" clipRule="evenodd" />
+                          </svg>
+                          {formatPhone(landlord.phone)}
+                        </a>
+                      )}
+                      {landlord.whatsapp && (
+                        <a
+                          href={`https://wa.me/${landlord.whatsapp.replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700"
+                        >
+                          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                          </svg>
+                          WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             )}
