@@ -40,6 +40,7 @@ export default function ProfilePage() {
 
   // Profile state
   const [editMode, setEditMode] = useState(false)
+  const [phoneVisible, setPhoneVisible] = useState(true)
   const [profile, setProfile] = useState({
     name: '',
     email: user?.email || '',
@@ -57,7 +58,7 @@ export default function ProfilePage() {
     ;(async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, email, phone, whatsapp, location')
+        .select('id, full_name, email, phone, whatsapp, location, phone_visible')
         .eq('id', user.id)
         .maybeSingle()
 
@@ -84,6 +85,7 @@ export default function ProfilePage() {
           whatsapp: data.whatsapp || '',
           location: data.location || 'Kilimani',
         })
+        setPhoneVisible(data.phone_visible ?? true)
       } else {
         setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '', email: user.email || '' }))
       }
@@ -105,6 +107,7 @@ export default function ProfilePage() {
       phone: profile.phone,
       whatsapp: profile.whatsapp,
       location: profile.location,
+      phone_visible: phoneVisible,
       updated_at: new Date().toISOString(),
     })
     if (error) {
@@ -119,7 +122,6 @@ export default function ProfilePage() {
   const [emailNotifications, setEmailNotifications] = useState(true)
   const [pushNotifications, setPushNotifications] = useState(true)
   const [smsAlerts, setSmsAlerts] = useState(false)
-  const [phoneVisible, setPhoneVisible] = useState(true)
   const [language, setLanguage] = useState('English')
 
   // Feedback state
@@ -483,7 +485,20 @@ export default function ProfilePage() {
           <div className="rounded-2xl bg-white p-6 ring-1 ring-gray-200">
             <h3 className="text-lg font-semibold text-gray-900">Privacy</h3>
             <div className="mt-4">
-              <ToggleRow label="Make my phone number visible to interested tenants" checked={phoneVisible} onChange={setPhoneVisible} />
+              <ToggleRow
+                label="Make my phone number visible to interested tenants"
+                checked={phoneVisible}
+                onChange={async (v) => {
+                  setPhoneVisible(v)
+                  if (user) {
+                    await supabase.from('profiles').upsert({
+                      id: user.id,
+                      phone_visible: v,
+                      updated_at: new Date().toISOString(),
+                    })
+                  }
+                }}
+              />
             </div>
           </div>
 
