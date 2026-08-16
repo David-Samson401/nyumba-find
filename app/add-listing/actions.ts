@@ -88,6 +88,15 @@ export async function createListing(
     return { success: false, message: 'Authentication required. Please sign in.' }
   }
 
+  await supabase.from('profiles').upsert(
+    {
+      id: user.id,
+      full_name: user.user_metadata?.full_name ?? null,
+      email: user.email ?? null,
+    },
+    { onConflict: 'id', ignoreDuplicates: true }
+  )
+
   const skipDupCheck = formData.get('_skipDuplicateCheck') === 'true'
   if (!skipDupCheck) {
     const { data: existing } = await supabase

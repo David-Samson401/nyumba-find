@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
 import { useRouter } from 'next/navigation'
@@ -14,17 +14,31 @@ function MessagesContent() {
   const convFromUrl = searchParams.get('c')
   const [activeId, setActiveId] = useState(convFromUrl || '')
   const [showSidebar, setShowSidebar] = useState(!convFromUrl)
+  const openedExternally = useRef(!!convFromUrl)
 
   function handleSelect(id: string) {
     setActiveId(id)
     setShowSidebar(false)
+    openedExternally.current = false
     router.replace(`/messages?c=${id}`, { scroll: false })
   }
 
   function handleBack() {
+    if (openedExternally.current && window.history.length > 1) {
+      router.back()
+      return
+    }
     setActiveId('')
     setShowSidebar(true)
     router.replace('/messages', { scroll: false })
+  }
+
+  function handleBackFromList() {
+    if (window.history.length > 1) {
+      router.back()
+    } else {
+      router.replace('/', { scroll: false })
+    }
   }
 
   function handleConversationDelete(id: string) {
@@ -76,7 +90,7 @@ function MessagesContent() {
         <ConversationSidebar
           activeId={activeId}
           onSelect={handleSelect}
-          onClose={() => setShowSidebar(false)}
+          onClose={handleBackFromList}
           onDelete={handleConversationDelete}
         />
       </div>

@@ -101,11 +101,13 @@ export default function ChatThread({ conversationId, onBack }: Props) {
   return (
     <div className="flex h-full flex-col bg-white sm:rounded-r-2xl">
       <div className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3">
-        <button onClick={onBack} className="sm:hidden text-gray-400 hover:text-gray-600" aria-label="Back to conversations">
+        <button onClick={onBack} className="sm:hidden inline-flex items-center gap-1.5 text-gray-500 hover:text-gray-700" aria-label="Back">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
+          <span className="text-sm font-medium">Back</span>
         </button>
-        <button onClick={onBack} className="hidden sm:flex text-gray-400 hover:text-gray-600" aria-label="Back to messages">
+        <button onClick={onBack} className="hidden sm:inline-flex items-center gap-1.5 text-gray-500 hover:text-gray-700" aria-label="Back">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
+          <span className="text-sm font-medium">Back</span>
         </button>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
