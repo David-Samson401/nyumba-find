@@ -33,7 +33,9 @@ function UserMenu({
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onOpenChange(false)
+      const node = ref.current
+      if (!node || node.getClientRects().length === 0) return
+      if (!node.contains(e.target as Node)) onOpenChange(false)
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
