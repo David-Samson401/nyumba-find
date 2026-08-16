@@ -120,18 +120,6 @@ export default function NotificationsPage() {
     return () => { cancelled = true }
   }, [user])
 
-  useEffect(() => {
-    if (!user) { setLoadingData(false); return }
-    let cancelled = false
-    setLoadingData(true)
-    ;(async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session || cancelled) return
-      const data = await getNotifications(user.id, session.access_token)
-      if (!cancelled) { setNotifications(data as NotificationUI[]); setLoadingData(false) }
-    })()
-    return () => { cancelled = true }
-  }, [user])
 
   const filtered = tab === 'unread'
     ? notifications.filter((n) => !n.is_read)

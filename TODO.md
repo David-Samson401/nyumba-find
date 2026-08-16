@@ -22,12 +22,12 @@
 - [x] Test: visit listing → check DB → views incremented by 1
 
 ### 2. Wire Notification Triggers
-- [ ] In `app/messages/actions.ts` → when a message is sent, call `create_notification()` for the recipient
+- [x] In `app/messages/actions.ts` → when a message is sent, call `create_notification()` for the recipient
   - Tenant messages landlord → notify landlord: "New inquiry on [listing title]"
   - Landlord replies → notify tenant: "New reply from [landlord name]"
-- [ ] In `app/add-listing/actions.ts` → optional: notify landlord "Your listing is now live"
-- [ ] In `app/premium/actions.ts` → already done (boost notification), verify it works
-- [ ] Test: send a message → check notifications page for recipient
+- [x] In `app/add-listing/actions.ts` → optional: notify landlord "Your listing is now live"
+- [x] In `app/premium/actions.ts` → already done (boost notification), verify it works
+- [x] Test: send a message → check notifications page for recipient
 
 ### 3. Add Landlord Phone/WhatsApp to Listing Detail
 - [ ] Create migration: add `phone_visible` boolean (default true) to `profiles`
@@ -87,7 +87,7 @@
 - [ ] In `app/listing/[id]/edit/edit-form.tsx`:
   - Add status dropdown: Available / Occupied / Pending
   - Pass status to `updateListing` action
-- [ ] In `app/add-listing/actions.ts`:
+- [x] In `app/add-listing/actions.ts`:
   - Accept `status` field in `updateListing`
 - [ ] In `app/dashboard/components/listing-row.tsx`:
   - Show status badge (green=available, amber=pending, red=occupied)
@@ -160,7 +160,7 @@
   - Handle M-Pesa callback
   - Update transaction status
   - Activate boost if payment successful
-- [ ] In `app/premium/actions.ts`:
+- [x] In `app/premium/actions.ts`:
   - Replace `activateFreeBoost` with paid flow
   - Trigger STK push → wait for callback → activate boost
 - [ ] In `app/profile/page.tsx` (Balance tab):
@@ -209,7 +209,7 @@
 - [ ] Test: report a listing → admin sees it → admin resolves
 
 ### 16. Add Cross-Landlord Duplicate Detection
-- [ ] In `app/add-listing/actions.ts` `createListing`:
+- [x] In `app/add-listing/actions.ts` `createListing`:
   - Before inserting, query ALL listings (not just user's) for similar title + location
   - Use `ilike` for fuzzy title match
   - Show warning if match found: "A similar listing exists. Are you the owner?"

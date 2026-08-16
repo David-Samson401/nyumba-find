@@ -175,6 +175,19 @@ export async function createListing(
     return { success: false, message: `Could not save listing: ${error?.message ?? 'Unknown error'}` }
   }
 
+  // Notify landlord that their listing is now live
+  try {
+    await supabase.rpc('create_notification', {
+      p_user_id: user.id,
+      p_type: 'system',
+      p_title: 'Listing published',
+      p_description: `"${title}" is now live on NyumbaFind`,
+      p_link: `/listing/${inserted.id}`,
+    })
+  } catch (e) {
+    console.error('[createListing] notification error:', e instanceof Error ? e.message : e)
+  }
+
   revalidatePath('/')
   redirect(`/listing/${inserted.id}`)
 }

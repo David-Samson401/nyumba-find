@@ -31,7 +31,15 @@ export async function getNotifications(userId: string, accessToken: string): Pro
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
-  if (error || !data) return []
+  if (error) {
+    console.error('[getNotifications] Error:', error.message, 'Code:', error.code)
+    return []
+  }
+  if (!data) {
+    console.warn('[getNotifications] No data returned for user:', userId)
+    return []
+  }
+  console.log('[getNotifications] Found', data.length, 'notifications for user:', userId)
   return data
 }
 
