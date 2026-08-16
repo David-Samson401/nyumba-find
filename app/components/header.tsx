@@ -4,33 +4,43 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '@/app/components/auth-provider'
+import BackButton from '@/app/components/back-button'
 import { getUnreadCount } from '@/app/messages/actions'
 import { getUnreadCount as getNotifUnreadCount } from '@/app/notifications/actions'
 import type { User } from '@supabase/supabase-js'
 import { ExpandableTabs } from '@/components/ui/expandable-tabs'
 import { Heart, MessageSquare, Bell, Star, LayoutDashboard, Map, Bookmark, ChartBar, X } from 'lucide-react'
 
-function UserMenu({ user, dark }: { user: User; dark: boolean }) {
+function UserMenu({
+  user,
+  dark,
+  open,
+  onOpenChange,
+}: {
+  user: User
+  dark: boolean
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
   const { signOut } = useAuth()
 
   useEffect(() => {
-    setOpen(false)
-  }, [pathname])
+    onOpenChange(false)
+  }, [pathname, onOpenChange])
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      if (ref.current && !ref.current.contains(e.target as Node)) onOpenChange(false)
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
+  }, [onOpenChange])
 
   async function handleLogout() {
-    setOpen(false)
+    onOpenChange(false)
     await signOut()
     router.refresh()
   }
@@ -47,7 +57,7 @@ function UserMenu({ user, dark }: { user: User; dark: boolean }) {
   return (
     <div ref={ref} className="relative">
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => onOpenChange(!open)}
         className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold transition ${
           dark
             ? 'bg-white/20 text-white hover:bg-white/30'
@@ -73,7 +83,7 @@ function UserMenu({ user, dark }: { user: User; dark: boolean }) {
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => setOpen(false)}
+              onClick={() => onOpenChange(false)}
               className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
             >
               {item.label}
@@ -96,6 +106,7 @@ function UserMenu({ user, dark }: { user: User; dark: boolean }) {
 export default function Header({ variant }: { variant?: 'default' | 'back' }) {
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
   const { user, isLoading: authLoading, signOut, session } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifUnreadCount, setNotifUnreadCount] = useState(0)
@@ -104,6 +115,11 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
   const pathname = usePathname()
   const isHome = pathname === '/'
   const dark = isHome
+
+  const handleUserMenuOpenChange = useCallback((open: boolean) => {
+    setUserMenuOpen(open)
+    if (open) setMobileOpen(false)
+  }, [])
 
   // Mobile menu outside click
   useEffect(() => {
@@ -191,14 +207,14 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
           />
           <div className="ml-2 flex items-center gap-2">
             {isBack ? (
-              <Link
-                href="/"
+              <BackButton
+                fallbackHref="/"
                 className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
                   dark ? 'bg-white/20 text-white hover:bg-white/30' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 ← Back to listings
-              </Link>
+              </BackButton>
             ) : (
               <Link
                 href="/add-listing"
@@ -210,7 +226,12 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
             {authLoading ? (
               <div className="h-9 w-9 animate-pulse rounded-full bg-gray-200" />
             ) : user ? (
-              <UserMenu user={user} dark={dark} />
+              <UserMenu
+                user={user}
+                dark={dark}
+                open={userMenuOpen}
+                onOpenChange={handleUserMenuOpenChange}
+              />
             ) : (
               <Link
                 href="/login"
@@ -229,14 +250,14 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
         {/* Mobile: add/back + hamburger */}
         <div ref={ref} className="flex items-center gap-2 md:hidden">
           {isBack ? (
-            <Link
-              href="/"
+            <BackButton
+              fallbackHref="/"
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 dark ? 'bg-white/20 text-white hover:bg-white/30' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
               }`}
             >
               ← Back
-            </Link>
+            </BackButton>
           ) : (
             <Link
               href="/add-listing"
@@ -248,7 +269,12 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
           {authLoading ? (
             <div className="h-9 w-9 animate-pulse rounded-full bg-gray-200" />
           ) : user ? (
-            <UserMenu user={user} dark={dark} />
+            <UserMenu
+              user={user}
+              dark={dark}
+              open={userMenuOpen}
+              onOpenChange={handleUserMenuOpenChange}
+            />
           ) : (
             <Link
               href="/login"
@@ -262,8 +288,11 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
             </Link>
           )}
           <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
+            onClick={() => {
+              setMobileOpen(!mobileOpen)
+              setUserMenuOpen(false)
+            }}
+            className={`relative flex h-10 w-10 items-center justify-center rounded-full transition ${
               dark
                 ? 'bg-white/15 text-white ring-1 ring-white/20'
                 : 'bg-white text-gray-600 ring-1 ring-gray-200'
@@ -277,6 +306,11 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
               <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path fillRule="evenodd" d="M2 4.75A.75.75 0 0 1 2.75 4h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 4.75Zm0 10.5a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75ZM2 10a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 10Z" clipRule="evenodd" />
               </svg>
+            )}
+            {unreadCount + notifUnreadCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                {unreadCount + notifUnreadCount > 99 ? '99+' : unreadCount + notifUnreadCount}
+              </span>
             )}
           </button>
 

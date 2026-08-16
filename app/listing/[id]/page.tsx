@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServerClient } from '@/app/lib/supabase/server'
 import type { WaterAvailability } from '@/app/lib/water'
 import Header from '@/app/components/header'
+import BackButton from '@/app/components/back-button'
 import ContactLandlordButton from './contact-button'
 import { WaterBadge } from '@/app/components/water-badge'
 import { PageGlow } from '@/components/ui/page-glow'
@@ -109,8 +109,8 @@ export default async function ListingDetailPage({
 
       {/* Back link */}
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-        <Link
-          href="/"
+        <BackButton
+          fallbackHref="/"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-gray-700"
         >
           <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -121,7 +121,7 @@ export default async function ListingDetailPage({
             />
           </svg>
           Back to listings
-        </Link>
+        </BackButton>
       </div>
 
       {/* Main content */}

@@ -67,13 +67,14 @@ export default function ConversationSidebar({ activeId, onSelect, onClose, onDel
 
   return (
     <>
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Messages</h2>
+      <div className="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
         {onClose && (
-          <button onClick={onClose} className="sm:hidden text-gray-400 hover:text-gray-600" aria-label="Close sidebar">
-            <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.22 5.22a.75.75 0 0 1 1.06 0L10 8.94l3.72-3.72a.75.75 0 1 1 1.06 1.06L11.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06L10 11.06l-3.72 3.72a.75.75 0 0 1-1.06-1.06L8.94 10 5.22 6.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" /></svg>
+          <button onClick={onClose} className="inline-flex items-center gap-1.5 text-gray-500 transition hover:text-gray-700" aria-label="Back">
+            <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" /></svg>
+            <span className="text-sm font-medium">Back</span>
           </button>
         )}
+        <h2 className="text-sm font-semibold text-gray-900">Messages</h2>
       </div>
       <div className="flex-1 overflow-y-auto">
         {loading ? (

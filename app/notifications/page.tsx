@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback, type JSX } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
+import BackButton from '@/app/components/back-button'
 import { supabase } from '@/app/lib/supabase/client'
 import { getNotifications, markAsRead as markReadAction, markAllAsRead as markAllReadAction, deleteNotification as deleteNotificationAction, type NotificationItem } from './actions'
 
@@ -212,15 +212,15 @@ export default function NotificationsPage() {
                 Mark all as read
               </button>
             )}
-            <Link
-              href="/"
+            <BackButton
+              fallbackHref="/"
               className="flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-gray-700"
             >
               <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
               </svg>
               Back to listings
-            </Link>
+            </BackButton>
           </div>
         )}
       </div>

@@ -205,7 +205,8 @@ export async function deleteMessage(messageId: string, userId: string, accessTok
   const supabase = await getServerSupabase(accessToken)
 
   // Only allow deleting your own message
-  await supabase.from('messages').delete().eq('id', messageId).eq('sender_id', userId)
+  const { error } = await supabase.from('messages').delete().eq('id', messageId).eq('sender_id', userId)
+  if (error) throw new Error(error.message)
 }
 
 export async function deleteConversation(conversationId: string, userId: string, accessToken: string): Promise<void> {
