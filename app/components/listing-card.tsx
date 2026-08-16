@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
 import { useSavedListings } from '@/app/hooks/useSavedListings'
-import type { Listing } from '@/app/page'
+import type { Listing } from '@/app/lib/listings'
 import { WaterBadge } from '@/app/components/water-badge'
 import { timeAgo } from '@/lib/utils'
 

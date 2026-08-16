@@ -2,35 +2,24 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createServerClient } from '@/app/lib/supabase/server'
 import ListingCard from '@/app/components/listing-card'
+import LoadMore from '@/app/components/load-more'
 import FilterBar from '@/app/components/filter-bar'
 import Header from '@/app/components/header'
 import RippleButton from '@/app/components/ripple-button'
 import { Search } from 'lucide-react'
 import { AnimatedHero } from '@/components/ui/animated-hero'
 import { PageGlow } from '@/components/ui/page-glow'
+import {
+  PAGE_SIZE,
+  buildListingsQuery,
+  getListingCursor,
+} from '@/app/lib/listings'
+import type { Listing, ListingFilters } from '@/app/lib/listings'
 
 export const metadata: Metadata = {
   title: 'Find Verified Rentals in Nairobi — NyumbaFind',
   description:
     'Real photos. Real prices. No broker fees. Browse verified rental properties across Nairobi with honest water availability info.',
-}
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-export type WaterAvailability = 'constant' | 'intermittent' | 'none'
-
-export type Listing = {
-  id: string
-  title: string
-  price: number
-  location: string
-  water_availability: WaterAvailability
-  bedrooms: number
-  images: string[]
-  created_at: string
-  is_featured: boolean
-  views: number
-  distance_to_cbd_km: number | null
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -67,47 +56,23 @@ export default async function Home({
   // ── Build Supabase query ──────────────────────────────────────────────────
 
   const supabase = createServerClient()
-  let query = supabase.from('listings').select('*')
-
-  if (sortOrder === 'price_asc') {
-    query = query.order('price', { ascending: true })
-  } else if (sortOrder === 'price_desc') {
-    query = query.order('price', { ascending: false })
-  } else {
-    query = query.order('created_at', { ascending: false })
+  const filters: ListingFilters = {
+    search: searchQuery,
+    water: waterFilter,
+    price: priceFilter,
+    beds: bedsFilter,
+    sort: sortOrder,
   }
 
-  if (searchQuery) {
-    const escaped = searchQuery.replace(/%/g, '\\%').replace(/_/g, '\\_')
-    query = query.or(`title.ilike.%${escaped}%,location.ilike.%${escaped}%`)
-  }
-
-  if (waterFilter) {
-    query = query.eq('water_availability', waterFilter)
-  }
-
-  if (priceFilter === 'under_15k') {
-    query = query.lt('price', 15000)
-  } else if (priceFilter === '15k_30k') {
-    query = query.gte('price', 15000).lte('price', 30000)
-  } else if (priceFilter === '30k_50k') {
-    query = query.gte('price', 30000).lte('price', 50000)
-  } else if (priceFilter === '50k_plus') {
-    query = query.gt('price', 50000)
-  }
-
-  if (bedsFilter === '0') {
-    query = query.eq('bedrooms', 0)
-  } else if (bedsFilter === '1') {
-    query = query.eq('bedrooms', 1)
-  } else if (bedsFilter === '2') {
-    query = query.eq('bedrooms', 2)
-  } else if (bedsFilter === '3+') {
-    query = query.gte('bedrooms', 3)
-  }
-
-  const { data, error } = await query
+  const { data, error, count } = await buildListingsQuery(supabase, filters, {
+    count: true,
+  }).limit(PAGE_SIZE)
   const listings = (data ?? []) as Listing[]
+
+  const totalCount = count ?? listings.length
+
+  const cursor =
+    listings.length > 0 ? getListingCursor(listings[listings.length - 1]) : null
 
   // Collect active filter params for hidden form inputs
   const hiddenParams: [string, string][] = []
@@ -186,7 +151,7 @@ export default async function Home({
         />
 
         {/* Hero content */}
-        <AnimatedHero listingCount={listings.length} />
+        <AnimatedHero listingCount={totalCount} />
 
           {/* Hero search bar */}
           <form method="GET" action="/" className="relative z-10 -mt-4 mb-4 flex w-full justify-center px-4 sm:px-6">
@@ -258,7 +223,7 @@ export default async function Home({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
-                {listings.length} {listings.length === 1 ? 'property' : 'properties'}
+                {totalCount} {totalCount === 1 ? 'property' : 'properties'}
                 {searchQuery && (
                   <>
                     {' '}
@@ -366,6 +331,17 @@ export default async function Home({
               <ListingCard key={listing.id} listing={listing} index={i} />
             ))}
           </div>
+        )}
+
+        {/* ── Load more ── */}
+        {listings.length > 0 && (
+          <LoadMore
+            key={JSON.stringify(filters)}
+            filters={filters}
+            initialCount={listings.length}
+            totalCount={totalCount}
+            initialCursor={cursor}
+          />
         )}
       </main>
     </div>

@@ -5,7 +5,7 @@ import { useAuth } from '@/app/components/auth-provider'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/app/lib/supabase/client'
 import ListingCard from '@/app/components/listing-card'
-import type { Listing } from '@/app/page'
+import type { Listing } from '@/app/lib/listings'
 
 export default function SavedPage() {
   const { user, isLoading } = useAuth()
