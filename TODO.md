@@ -8,7 +8,7 @@
 
 ## 🔴 CRITICAL — Will Kill the MVP
 
-### 1. Fix View Count Increment
+### 1. Fix View Count Increment 
 - [x] Create migration: `supabase/migrations/20260817000000_increment_views_rpc.sql`
   ```sql
   CREATE OR REPLACE FUNCTION increment_views(p_listing_id UUID)
