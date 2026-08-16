@@ -8,6 +8,7 @@ import ContactLandlordButton from './contact-button'
 import { WaterBadge } from '@/app/components/water-badge'
 import { PageGlow } from '@/components/ui/page-glow'
 import { timeAgo } from '@/lib/utils'
+import ViewTracker from './view-tracker'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -81,6 +82,7 @@ export default async function ListingDetailPage({
   return (
     <div className="relative min-h-screen bg-[#faf8f5]">
       <PageGlow />
+      <ViewTracker listingId={typed.id} />
       {/* Navbar */}
       <Header />
 
