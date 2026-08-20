@@ -49,6 +49,13 @@ export default function ProfilePage() {
     location: 'Kilimani',
   })
 
+  // Settings state
+  const [emailNotifications, setEmailNotifications] = useState(true)
+  const [pushNotifications, setPushNotifications] = useState(true)
+  const [smsAlerts, setSmsAlerts] = useState(false)
+  const [language, setLanguage] = useState('English')
+  const [settingsSaving, setSettingsSaving] = useState(false)
+
   // Fetch profile from Supabase
   const [profileLoading, setProfileLoading] = useState(true)
   useEffect(() => {
@@ -58,7 +65,7 @@ export default function ProfilePage() {
     ;(async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, email, phone, whatsapp, location, phone_visible')
+        .select('id, full_name, email, phone, whatsapp, location, phone_visible, email_notifications, push_notifications, sms_alerts, language')
         .eq('id', user.id)
         .maybeSingle()
 
@@ -86,6 +93,10 @@ export default function ProfilePage() {
           location: data.location || 'Kilimani',
         })
         setPhoneVisible(data.phone_visible ?? true)
+        setEmailNotifications(data.email_notifications ?? true)
+        setPushNotifications(data.push_notifications ?? true)
+        setSmsAlerts(data.sms_alerts ?? false)
+        setLanguage(data.language || 'English')
       } else {
         setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '', email: user.email || '' }))
       }
@@ -118,11 +129,45 @@ export default function ProfilePage() {
     setSaving(false)
   }
 
-  // Settings state
-  const [emailNotifications, setEmailNotifications] = useState(true)
-  const [pushNotifications, setPushNotifications] = useState(true)
-  const [smsAlerts, setSmsAlerts] = useState(false)
-  const [language, setLanguage] = useState('English')
+  async function saveSettings(settings: {
+    email_notifications?: boolean
+    push_notifications?: boolean
+    sms_alerts?: boolean
+    language?: string
+  }) {
+    if (!user) return
+
+    setSettingsSaving(true)
+    const { error } = await supabase
+      .from('profiles')
+      .update({ ...settings, updated_at: new Date().toISOString() })
+      .eq('id', user.id)
+
+    if (error) {
+      alert('Failed to save settings: ' + error.message)
+    }
+    setSettingsSaving(false)
+  }
+
+  function handleEmailNotifications(value: boolean) {
+    setEmailNotifications(value)
+    void saveSettings({ email_notifications: value })
+  }
+
+  function handlePushNotifications(value: boolean) {
+    setPushNotifications(value)
+    void saveSettings({ push_notifications: value })
+  }
+
+  function handleSmsAlerts(value: boolean) {
+    setSmsAlerts(value)
+    void saveSettings({ sms_alerts: value })
+  }
+
+  function handleLanguage(value: string) {
+    setLanguage(value)
+    void saveSettings({ language: value })
+  }
 
   // Feedback state
   const [rating, setRating] = useState(0)
@@ -474,11 +519,16 @@ export default function ProfilePage() {
       {activeTab === 'settings' && (
         <div className="space-y-6">
           <div className="rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">Notification Preferences</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-lg font-semibold text-gray-900">Notification Preferences</h3>
+              <span className="text-sm text-gray-500" role="status" aria-live="polite">
+                {settingsSaving ? 'Saving…' : ''}
+              </span>
+            </div>
             <div className="mt-4 space-y-4">
-              <ToggleRow label="Email notifications" checked={emailNotifications} onChange={setEmailNotifications} />
-              <ToggleRow label="Push notifications" checked={pushNotifications} onChange={setPushNotifications} />
-              <ToggleRow label="SMS alerts for new inquiries" checked={smsAlerts} onChange={setSmsAlerts} />
+              <ToggleRow label="Email notifications" checked={emailNotifications} onChange={handleEmailNotifications} />
+              <ToggleRow label="Push notifications" checked={pushNotifications} onChange={handlePushNotifications} />
+              <ToggleRow label="SMS alerts for new inquiries" checked={smsAlerts} onChange={handleSmsAlerts} />
             </div>
           </div>
 
@@ -507,7 +557,7 @@ export default function ProfilePage() {
             <div className="mt-4">
               <select
                 value={language}
-                onChange={(e) => setLanguage(e.target.value)}
+                onChange={(e) => handleLanguage(e.target.value)}
                 className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-normal text-gray-900 outline-none focus:border-transparent focus:ring-2 focus:ring-blue-500 sm:w-64"
               >
                 <option value="English">English</option>
