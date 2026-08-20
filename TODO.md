@@ -22,13 +22,13 @@
 - [ ] Test: change setting → refresh → verify it persists
 
 ### 7. Connect Performance Tab to Real Data
-- [ ] In `app/profile/page.tsx` (Performance tab):
+- [x] In `app/profile/page.tsx` (Performance tab):
   - Fetch user's listings count from `listings` table
   - Sum total views from `listings.views`
   - Calculate inquiry rate: `conversations / listings * 100`
   - Calculate avg response time from messages timestamps
   - Fetch recent activity from `notifications` table (last 5)
-- [ ] Remove all hardcoded mock data (`RECENT_ACTIVITY`, stats)
+- [x] Remove all hardcoded mock data (`RECENT_ACTIVITY`, stats)
 - [ ] Test: verify numbers match actual DB data
 
 ### 8. Add Listing Status Management
