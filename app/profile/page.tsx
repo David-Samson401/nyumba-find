@@ -15,14 +15,22 @@ const MOCK_TRANSACTIONS = [
   { date: 'May 20, 2026', description: 'Refund', amount: 'KSh 200', status: 'pending' as const },
 ]
 
-const RECENT_ACTIVITY = [
-  { icon: 'eye', text: "Your listing '2BR in Kilimani' got 12 views today", time: '2 hours ago' },
-  { icon: 'message', text: "New inquiry on '3BR in Lavington'", time: '5 hours ago' },
-  { icon: 'zap', text: "Boost expired on '1BR in Westlands'", time: '1 day ago' },
-]
+type PerformanceStats = {
+  listings: number
+  views: number
+  inquiryRate: number
+  averageResponseMinutes: number | null
+  recentActivity: Array<{
+    id: string
+    icon: 'eye' | 'message' | 'zap'
+    text: string
+    time: string
+  }>
+}
 
 export default function ProfilePage() {
   const { user, isLoading } = useAuth()
+  const userId = user?.id
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
   const searchParams = useSearchParams()
@@ -49,6 +57,16 @@ export default function ProfilePage() {
     location: 'Kilimani',
   })
 
+  // Settings state
+  const [emailNotifications, setEmailNotifications] = useState(true)
+  const [pushNotifications, setPushNotifications] = useState(true)
+  const [smsAlerts, setSmsAlerts] = useState(false)
+  const [language, setLanguage] = useState('English')
+  const [settingsSaving, setSettingsSaving] = useState(false)
+  const [performance, setPerformance] = useState<PerformanceStats | null>(null)
+  const [performanceLoading, setPerformanceLoading] = useState(false)
+  const [performanceError, setPerformanceError] = useState<string | null>(null)
+
   // Fetch profile from Supabase
   const [profileLoading, setProfileLoading] = useState(true)
   useEffect(() => {
@@ -58,7 +76,7 @@ export default function ProfilePage() {
     ;(async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, email, phone, whatsapp, location, phone_visible')
+        .select('id, full_name, email, phone, whatsapp, location, phone_visible, email_notifications, push_notifications, sms_alerts, language')
         .eq('id', user.id)
         .maybeSingle()
 
@@ -86,6 +104,10 @@ export default function ProfilePage() {
           location: data.location || 'Kilimani',
         })
         setPhoneVisible(data.phone_visible ?? true)
+        setEmailNotifications(data.email_notifications ?? true)
+        setPushNotifications(data.push_notifications ?? true)
+        setSmsAlerts(data.sms_alerts ?? false)
+        setLanguage(data.language || 'English')
       } else {
         setProfile((p) => ({ ...p, name: user.user_metadata?.full_name || '', email: user.email || '' }))
       }
@@ -118,11 +140,118 @@ export default function ProfilePage() {
     setSaving(false)
   }
 
-  // Settings state
-  const [emailNotifications, setEmailNotifications] = useState(true)
-  const [pushNotifications, setPushNotifications] = useState(true)
-  const [smsAlerts, setSmsAlerts] = useState(false)
-  const [language, setLanguage] = useState('English')
+  async function saveSettings(settings: {
+    email_notifications?: boolean
+    push_notifications?: boolean
+    sms_alerts?: boolean
+    language?: string
+  }) {
+    if (!user) return
+
+    setSettingsSaving(true)
+    const { error } = await supabase
+      .from('profiles')
+      .update({ ...settings, updated_at: new Date().toISOString() })
+      .eq('id', user.id)
+
+    if (error) {
+      alert('Failed to save settings: ' + error.message)
+    }
+    setSettingsSaving(false)
+  }
+
+  function handleEmailNotifications(value: boolean) {
+    setEmailNotifications(value)
+    void saveSettings({ email_notifications: value })
+  }
+
+  function handlePushNotifications(value: boolean) {
+    setPushNotifications(value)
+    void saveSettings({ push_notifications: value })
+  }
+
+  function handleSmsAlerts(value: boolean) {
+    setSmsAlerts(value)
+    void saveSettings({ sms_alerts: value })
+  }
+
+  function handleLanguage(value: string) {
+    setLanguage(value)
+    void saveSettings({ language: value })
+  }
+
+  useEffect(() => {
+    if (!userId || activeTab !== 'performance') return
+
+    let cancelled = false
+
+    ;(async () => {
+      await Promise.resolve()
+      if (cancelled) return
+      setPerformanceLoading(true)
+      setPerformanceError(null)
+
+      const [listingsResult, conversationsResult, notificationsResult] = await Promise.all([
+        supabase.from('listings').select('id, views').eq('landlord_id', userId),
+        supabase.from('conversations').select('id').eq('landlord_id', userId),
+        supabase
+          .from('notifications')
+          .select('id, type, title, description, created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(5),
+      ])
+
+      if (listingsResult.error) throw listingsResult.error
+      if (conversationsResult.error) throw conversationsResult.error
+      if (notificationsResult.error) throw notificationsResult.error
+
+      const conversations = conversationsResult.data ?? []
+      const conversationIds = conversations.map((conversation) => conversation.id)
+      const messagesResult = conversationIds.length
+        ? await supabase
+          .from('messages')
+          .select('conversation_id, sender_id, created_at')
+          .in('conversation_id', conversationIds)
+          .order('created_at', { ascending: true })
+        : { data: [], error: null }
+
+      if (messagesResult.error) throw messagesResult.error
+      if (cancelled) return
+
+      const listings = listingsResult.data ?? []
+      const totalViews = listings.reduce((sum, listing) => sum + (listing.views ?? 0), 0)
+      const responseTimes = getResponseTimes(messagesResult.data ?? [], userId)
+
+      setPerformance({
+        listings: listings.length,
+        views: totalViews,
+        inquiryRate: listings.length ? (conversations.length / listings.length) * 100 : 0,
+        averageResponseMinutes: responseTimes.length
+          ? responseTimes.reduce((sum, minutes) => sum + minutes, 0) / responseTimes.length
+          : null,
+        recentActivity: (notificationsResult.data ?? []).map((notification) => ({
+          id: notification.id,
+          icon: notification.type === 'message' || notification.type === 'inquiry'
+            ? 'message'
+            : notification.type === 'boost'
+              ? 'zap'
+              : 'eye',
+          text: `${notification.title}: ${notification.description}`,
+          time: formatActivityTime(notification.created_at),
+        })),
+      })
+    })().catch((error: { message?: string }) => {
+      if (!cancelled) {
+        console.error('[Profile] performance fetch error:', error)
+        setPerformanceError(error.message || 'Unable to load performance data.')
+      }
+    }).finally(() => {
+      if (!cancelled) setPerformanceLoading(false)
+    })
+
+    return () => { cancelled = true }
+  }, [activeTab, userId])
 
   // Feedback state
   const [rating, setRating] = useState(0)
@@ -406,35 +535,36 @@ export default function ProfilePage() {
       {/* ── Performance tab ── */}
       {activeTab === 'performance' && (
         <div className="space-y-6">
+          {performanceError && (
+            <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{performanceError}</p>
+          )}
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="rounded-2xl bg-white p-5 ring-1 ring-gray-200">
               <p className="text-sm text-gray-500">Total Listings</p>
-              <p className="mt-1 text-2xl font-bold text-gray-900">3</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">{performanceLoading ? '—' : performance?.listings ?? 0}</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-gray-200">
               <p className="text-sm text-gray-500">Total Views</p>
-              <p className="mt-1 text-2xl font-bold text-gray-900">1,317</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">{performanceLoading ? '—' : (performance?.views ?? 0).toLocaleString()}</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-gray-200">
               <p className="text-sm text-gray-500">Inquiry Rate</p>
-              <p className="mt-1 flex items-center gap-1 text-2xl font-bold text-gray-900">
-                12%
-                <svg className="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M10 17a.75.75 0 0 1-.75-.75V5.612L5.29 9.77a.75.75 0 0 1-1.08-1.04l5.25-5.5a.75.75 0 0 1 1.08 0l5.25 5.5a.75.75 0 1 1-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0 1 10 17Z" clipRule="evenodd" />
-                </svg>
-              </p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">{performanceLoading ? '—' : `${(performance?.inquiryRate ?? 0).toFixed(1)}%`}</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-gray-200">
               <p className="text-sm text-gray-500">Avg. Response Time</p>
-              <p className="mt-1 text-2xl font-bold text-gray-900">2 hrs</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">{performanceLoading ? '—' : formatResponseTime(performance?.averageResponseMinutes ?? null)}</p>
             </div>
           </div>
 
           <div className="rounded-2xl bg-white p-6 ring-1 ring-gray-200">
             <h3 className="text-lg font-semibold text-gray-900">Recent Activity</h3>
-            <div className="mt-4 space-y-3">
-              {RECENT_ACTIVITY.map((item, i) => (
-                <div key={i} className="flex items-start gap-3 rounded-xl bg-gray-50 p-3">
+            {performanceLoading ? (
+              <p className="mt-4 text-sm text-gray-500">Loading activity…</p>
+            ) : performance?.recentActivity.length ? (
+              <div className="mt-4 space-y-3">
+              {performance.recentActivity.map((item) => (
+                <div key={item.id} className="flex items-start gap-3 rounded-xl bg-gray-50 p-3">
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
                     {item.icon === 'eye' && (
                       <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -459,7 +589,10 @@ export default function ProfilePage() {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-gray-500">No recent activity yet.</p>
+            )}
             <a href="/dashboard" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700">
               View detailed analytics
               <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -474,11 +607,16 @@ export default function ProfilePage() {
       {activeTab === 'settings' && (
         <div className="space-y-6">
           <div className="rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">Notification Preferences</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-lg font-semibold text-gray-900">Notification Preferences</h3>
+              <span className="text-sm text-gray-500" role="status" aria-live="polite">
+                {settingsSaving ? 'Saving…' : ''}
+              </span>
+            </div>
             <div className="mt-4 space-y-4">
-              <ToggleRow label="Email notifications" checked={emailNotifications} onChange={setEmailNotifications} />
-              <ToggleRow label="Push notifications" checked={pushNotifications} onChange={setPushNotifications} />
-              <ToggleRow label="SMS alerts for new inquiries" checked={smsAlerts} onChange={setSmsAlerts} />
+              <ToggleRow label="Email notifications" checked={emailNotifications} onChange={handleEmailNotifications} />
+              <ToggleRow label="Push notifications" checked={pushNotifications} onChange={handlePushNotifications} />
+              <ToggleRow label="SMS alerts for new inquiries" checked={smsAlerts} onChange={handleSmsAlerts} />
             </div>
           </div>
 
@@ -507,7 +645,7 @@ export default function ProfilePage() {
             <div className="mt-4">
               <select
                 value={language}
-                onChange={(e) => setLanguage(e.target.value)}
+                onChange={(e) => handleLanguage(e.target.value)}
                 className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-normal text-gray-900 outline-none focus:border-transparent focus:ring-2 focus:ring-blue-500 sm:w-64"
               >
                 <option value="English">English</option>
@@ -605,6 +743,44 @@ export default function ProfilePage() {
       )}
     </div>
   )
+}
+
+function getResponseTimes(messages: Array<{ conversation_id: string; sender_id: string; created_at: string }>, userId: string) {
+  const pendingMessages = new Map<string, number>()
+  const responseTimes: number[] = []
+
+  for (const message of messages) {
+    const timestamp = new Date(message.created_at).getTime()
+    if (message.sender_id === userId) {
+      const incomingAt = pendingMessages.get(message.conversation_id)
+      if (incomingAt !== undefined) {
+        responseTimes.push((timestamp - incomingAt) / 60_000)
+        pendingMessages.delete(message.conversation_id)
+      }
+    } else if (!pendingMessages.has(message.conversation_id)) {
+      pendingMessages.set(message.conversation_id, timestamp)
+    }
+  }
+
+  return responseTimes
+}
+
+function formatResponseTime(minutes: number | null) {
+  if (minutes === null) return '—'
+  const roundedMinutes = Math.round(minutes)
+  if (roundedMinutes < 60) return `${roundedMinutes} min`
+  const hours = Math.floor(roundedMinutes / 60)
+  const remainingMinutes = roundedMinutes % 60
+  return remainingMinutes ? `${hours}h ${remainingMinutes}m` : `${hours}h`
+}
+
+function formatActivityTime(date: string) {
+  return new Intl.DateTimeFormat('en-KE', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(date))
 }
 
 function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {

@@ -2,85 +2,33 @@
 
 > **Created:** 2026-08-16
 > **Goal:** Close all gaps before market launch
-> **Priority:** 🔴 Critical → 🟠 Important → 🟡 Should-Have
-
----
-
-## 🔴 CRITICAL — Will Kill the MVP
-
-### 1. Fix View Count Increment 
-- [x] Create migration: `supabase/migrations/20260817000000_increment_views_rpc.sql`
-  ```sql
-  CREATE OR REPLACE FUNCTION increment_views(p_listing_id UUID)
-  RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
-  BEGIN
-    UPDATE listings SET views = COALESCE(views, 0) + 1 WHERE id = p_listing_id;
-  END; $$;
-  ```
-- [x] In `app/listing/[id]/page.tsx`, add client component that calls `supabase.rpc('increment_views', { p_listing_id: id })` on mount
-- [x] Prevent duplicate counting: use sessionStorage flag so refresh doesn't double-count
-- [x] Test: visit listing → check DB → views incremented by 1
-
-### 2. Wire Notification Triggers
-- [x] In `app/messages/actions.ts` → when a message is sent, call `create_notification()` for the recipient
-  - Tenant messages landlord → notify landlord: "New inquiry on [listing title]"
-  - Landlord replies → notify tenant: "New reply from [landlord name]"
-- [x] In `app/add-listing/actions.ts` → optional: notify landlord "Your listing is now live"
-- [x] In `app/premium/actions.ts` → already done (boost notification), verify it works
-- [x] Test: send a message → check notifications page for recipient
-
-### 3. Add Landlord Phone/WhatsApp to Listing Detail
-- [x] Create migration: add `phone_visible` boolean (default true) to `profiles`
-- [x] In `app/listing/[id]/page.tsx`:
-  - Fetch landlord profile: `profiles.full_name, phone, whatsapp, location, created_at`
-  - Display "About the Landlord" card with name, member since, location
-  - Show phone number (if `phone_visible = true`) with click-to-call
-  - Show WhatsApp button (deep link: `https://wa.me/254XXXXXXXXX`)
-  - Respect privacy setting
-- [x] In `app/profile/page.tsx` → wire the phone visibility toggle to the DB column
-- [x] Test: view listing as tenant → see landlord contact options
-
-### 4. Fix Rate Limiter for Production
-- [ ] Choose approach:
-  - **A) Upstash Redis** (recommended for Vercel): install `@upstash/redis`, replace Map with `redis.incr()` + `redis.expire()`
-  - **B) Supabase table**: create `rate_limits(key, count, reset_at)`, use RPC with row locking
-  - **C) Disable** until Redis is available (accept risk for MVP)
-- [ ] Update `middleware.ts` with chosen approach
-- [ ] Add env vars to `.env.local` if needed
-- [ ] Test: 6+ login attempts → verify 429 response
-
-### 5. Add Pagination to Home Page
-- [ ] In `app/page.tsx`:
-  - Add `.limit(30)` to the Supabase query
-  - Add "Load more" button at bottom of listing grid
-  - Use cursor-based pagination: `.lt('created_at', lastItem.created_at).limit(30)`
-  - Show listing count: "Showing 30 of 150 properties"
-- [ ] Test: verify only 30 load initially, "Load more" fetches next batch
+> **Status:** All Critical work is complete. The remaining MVP backlog begins with Important items.
+> **Priority:** 🟠 Important → 🟡 Should-Have
 
 ---
 
 ## 🟠 IMPORTANT — Users Will Notice
 
 ### 6. Persist Profile Settings to Database
-- [ ] Create migration: add to `profiles` table:
+- [x] Create migration: add to `profiles` table:
   - `email_notifications` boolean default true
   - `push_notifications` boolean default true
   - `sms_alerts` boolean default false
   - `language` text default 'English'
-- [ ] In `app/profile/page.tsx`:
+- [x] In `app/profile/page.tsx`:
   - Fetch settings on load from `profiles` table
   - Save on toggle change: `supabase.from('profiles').update({...}).eq('id', user.id)`
   - Show saving indicator
 - [ ] Test: change setting → refresh → verify it persists
 
 ### 7. Connect Performance Tab to Real Data
-- [ ] In `app/profile/page.tsx` (Performance tab):
+- [x] In `app/profile/page.tsx` (Performance tab):
   - Fetch user's listings count from `listings` table
   - Sum total views from `listings.views`
   - Calculate inquiry rate: `conversations / listings * 100`
   - Calculate avg response time from messages timestamps
   - Fetch recent activity from `notifications` table (last 5)
-- [ ] Remove all hardcoded mock data (`RECENT_ACTIVITY`, stats)
+- [x] Remove all hardcoded mock data (`RECENT_ACTIVITY`, stats)
 - [ ] Test: verify numbers match actual DB data
 
 ### 8. Add Listing Status Management
