@@ -51,14 +51,14 @@
 - [x] Show "Verified" badge if profile is complete
 
 ### 10. Add Listing Sharing + OG Images
-- [ ] In `app/listing/[id]/page.tsx`:
+- [x] In `app/listing/[id]/page.tsx`:
   - Add share button using Web Share API (`navigator.share()`)
   - Fallback: copy link to clipboard with toast notification
   - Add WhatsApp share link: `https://wa.me/?text=...`
-- [ ] Create `app/listing/[id]/opengraph-image.tsx`:
+- [x] Create `app/listing/[id]/opengraph-image.tsx`:
   - Dynamic OG image with listing photo, price, location, bedrooms
   - Use Next.js `ImageResponse` from `next/og`
-- [ ] Update `generateMetadata` to include full OG tags
+- [x] Update `generateMetadata` to include full OG tags
 - [ ] Test: share on WhatsApp → see rich preview card
 
 ### 11. Add Image Lightbox/Gallery
@@ -238,6 +238,9 @@ MPESA_CALLBACK_URL=
 
 # Email (Resend)
 RESEND_API_KEY=
+
+# Site URL for OG metadata / share links (set in production)
+NEXT_PUBLIC_SITE_URL=
 ```
 
 ---
