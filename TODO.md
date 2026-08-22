@@ -42,13 +42,13 @@
   - Add quick-action buttons: "Mark as Rented", "Mark as Available"
 - [x] In `app/page.tsx`:
   - Filter out `status = 'occupied'` from public listing view (in shared `buildListingsQuery`, covers pagination + map)
-- [ ] Test: mark listing as occupied → verify it disappears from home page
+- [x] Test: mark listing as occupied → verify it disappears from home page
 
 ### 9. Add "About the Landlord" Section
-- [ ] (Already covered in item 3 — landlord info on listing detail page)
-- [ ] Add response rate calculation
-- [ ] Add avatar with initials fallback
-- [ ] Show "Verified" badge if profile is complete
+- [x] (Already covered in item 3 — landlord info on listing detail page)
+- [x] Add response rate calculation
+- [x] Add avatar with initials fallback
+- [x] Show "Verified" badge if profile is complete
 
 ### 10. Add Listing Sharing + OG Images
 - [ ] In `app/listing/[id]/page.tsx`:

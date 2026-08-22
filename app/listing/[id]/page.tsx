@@ -32,9 +32,16 @@ type LandlordProfile = {
   full_name: string | null
   phone: string | null
   whatsapp: string | null
+  avatar_url: string | null
   location: string | null
   created_at: string | null
   phone_visible: boolean
+}
+
+type LandlordResponseStats = {
+  total_inquiries: number
+  responded_inquiries: number
+  response_rate: number | null
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -44,6 +51,30 @@ function isValidStorageUrl(url: unknown): url is string {
   if (url.startsWith('https://') && url.length > 30) return true
   const afterPublic = url.split('/storage/v1/object/public/')[1]
   return typeof afterPublic === 'string' && afterPublic.includes('/')
+}
+
+function isSafeHttpUrl(url: unknown): url is string {
+  return typeof url === 'string' && /^https?:\/\//i.test(url)
+}
+
+function getInitials(name: string | null): string {
+  if (!name?.trim()) return '?'
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+  return initials || '?'
+}
+
+function isProfileComplete(profile: LandlordProfile): boolean {
+  return Boolean(
+    profile.full_name?.trim() &&
+      profile.location?.trim() &&
+      (profile.phone?.trim() || profile.whatsapp?.trim())
+  )
 }
 
 const supabase = createServerClient()
@@ -91,13 +122,19 @@ export default async function ListingDetailPage({
   const heroImage = validImages[0] ?? null
 
   let landlord: LandlordProfile | null = null
+  let responseStats: LandlordResponseStats | null = null
   if (typed.landlord_id) {
     const { data: profileData } = await supabase
       .from('profiles')
-      .select('full_name, phone, whatsapp, location, created_at, phone_visible')
+      .select('full_name, phone, whatsapp, avatar_url, location, created_at, phone_visible')
       .eq('id', typed.landlord_id)
       .maybeSingle()
     landlord = profileData as LandlordProfile | null
+
+    const { data: statsData } = await supabase.rpc('get_landlord_response_stats', {
+      p_landlord_id: typed.landlord_id,
+    })
+    responseStats = (statsData as LandlordResponseStats[] | null)?.[0] ?? null
   }
 
   return (
@@ -235,18 +272,42 @@ export default async function ListingDetailPage({
                 <h2 className="text-sm font-semibold text-gray-900 mb-4">About the Landlord</h2>
                 <div className="rounded-xl bg-gray-50 p-5">
                   <div className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-lg font-bold text-white">
-                      {landlord.full_name
-                        ? landlord.full_name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
-                        : '?'}
-                    </div>
+                    {isSafeHttpUrl(landlord.avatar_url) ? (
+                      <img
+                        src={landlord.avatar_url}
+                        alt={landlord.full_name || 'Property Owner'}
+                        className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-gray-200"
+                      />
+                    ) : (
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-lg font-bold text-white">
+                        {getInitials(landlord.full_name)}
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-base font-semibold text-gray-900">
-                        {landlord.full_name || 'Property Owner'}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-base font-semibold text-gray-900">
+                          {landlord.full_name || 'Property Owner'}
+                        </p>
+                        {isProfileComplete(landlord) && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-blue-200">
+                            <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                              <path fillRule="evenodd" d="M16.403 12.652a3 3 0 000-5.304 3 3 0 00-3.75-3.751 3 3 0 00-5.305 0 3 3 0 00-3.751 3.75 3 3 0 000 5.305 3 3 0 003.75 3.751 3 3 0 005.305 0 3 3 0 003.751-3.75zm-2.546-4.46a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clipRule="evenodd" />
+                            </svg>
+                            Verified
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                         {landlord.created_at && (
                           <span>Member since {new Date(landlord.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                        )}
+                        {responseStats?.response_rate != null && (
+                          <span className="flex items-center gap-0.5">
+                            <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                              <path fillRule="evenodd" d="M10 2c-2.716 0-5.07.862-6.824 2.302C1.419 5.744.5 7.772.5 10c0 2.228.918 4.256 2.676 5.698.09.074.152.178.178.292l.441 1.947c.05.22.23.385.454.42a.75.75 0 00.66-.213l1.39-1.39c.17-.17.407-.25.64-.23 1.02.09 2.04-.01 3.06-.26A11.96 11.96 0 0010 18c2.716 0 5.07-.862 6.824-2.302C18.581 14.256 19.5 12.228 19.5 10c0-2.228-.918-4.256-2.676-5.698C15.07 2.862 12.716 2 10 2Z" clipRule="evenodd" />
+                            </svg>
+                            ~{responseStats.response_rate}% response rate
+                          </span>
                         )}
                         {landlord.location && (
                           <span className="flex items-center gap-0.5">
