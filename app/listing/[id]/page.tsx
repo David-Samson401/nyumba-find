@@ -5,6 +5,7 @@ import type { WaterAvailability } from '@/app/lib/water'
 import Header from '@/app/components/header'
 import BackButton from '@/app/components/back-button'
 import ContactLandlordButton from './contact-button'
+import ShareButtons from './share-button'
 import { WaterBadge } from '@/app/components/water-badge'
 import { PageGlow } from '@/components/ui/page-glow'
 import { timeAgo } from '@/lib/utils'
@@ -89,12 +90,33 @@ export async function generateMetadata({
   const { id } = await params
   const { data } = await supabase
     .from('listings')
-    .select('title')
+    .select('title, price, location, bedrooms')
     .eq('id', id)
     .single()
 
+  if (!data) {
+    return { title: 'Listing — NyumbaFind' }
+  }
+
+  const title = `${data.title} — NyumbaFind`
+  const description = `KES ${data.price.toLocaleString('en-KE')}/mo · ${data.bedrooms} bedroom${data.bedrooms !== 1 ? 's' : ''} · ${data.location}. Real photos, no broker fees.`
+
   return {
-    title: data ? `${data.title} — NyumbaFind` : 'Listing — NyumbaFind',
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `/listing/${id}`,
+      siteName: 'NyumbaFind',
+      locale: 'en_KE',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
   }
 }
 
@@ -225,9 +247,14 @@ export default async function ListingDetailPage({
               </div>
             </div>
 
-            {/* Contact button */}
-            <div className="mt-6 flex border-t border-gray-100 pt-6">
+            {/* Contact + share */}
+            <div className="mt-6 flex flex-col gap-3 border-t border-gray-100 pt-6 sm:flex-row sm:items-center">
               <ContactLandlordButton listingId={typed.id} />
+              <ShareButtons
+                listingId={typed.id}
+                title={typed.title}
+                shareText={`${typed.title} — KES ${typed.price.toLocaleString('en-KE')}/mo · ${typed.location}`}
+              />
             </div>
 
             {/* Footer meta */}
