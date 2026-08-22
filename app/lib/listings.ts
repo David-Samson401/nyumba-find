@@ -72,7 +72,11 @@ export function buildListingsQuery(
   const selectOptions = options?.count
     ? { count: 'exact' as const }
     : undefined
-  let query = supabase.from('listings').select('*', selectOptions)
+  // Public browsing hides occupied listings; NULL status (legacy rows) stays visible.
+  let query = supabase
+    .from('listings')
+    .select('*', selectOptions)
+    .or('status.is.null,status.neq.occupied')
 
   if (filters.sort === 'price_asc') {
     query = query.order('price', { ascending: true }).order('id', {

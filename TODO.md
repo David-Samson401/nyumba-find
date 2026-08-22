@@ -32,16 +32,16 @@
 - [ ] Test: verify numbers match actual DB data
 
 ### 8. Add Listing Status Management
-- [ ] In `app/listing/[id]/edit/edit-form.tsx`:
+- [x] In `app/listing/[id]/edit/edit-form.tsx`:
   - Add status dropdown: Available / Occupied / Pending
   - Pass status to `updateListing` action
 - [x] In `app/add-listing/actions.ts`:
   - Accept `status` field in `updateListing`
-- [ ] In `app/dashboard/components/listing-row.tsx`:
+- [x] In `app/dashboard/components/listing-row.tsx`:
   - Show status badge (green=available, amber=pending, red=occupied)
   - Add quick-action buttons: "Mark as Rented", "Mark as Available"
-- [ ] In `app/page.tsx`:
-  - Filter out `status = 'occupied'` from public listing view
+- [x] In `app/page.tsx`:
+  - Filter out `status = 'occupied'` from public listing view (in shared `buildListingsQuery`, covers pagination + map)
 - [ ] Test: mark listing as occupied → verify it disappears from home page
 
 ### 9. Add "About the Landlord" Section

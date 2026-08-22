@@ -3,6 +3,40 @@
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 
+const VALID_STATUSES = new Set(['available', 'occupied', 'pending'])
+
+export async function updateListingStatus(
+  listingId: string,
+  accessToken: string,
+  status: string
+): Promise<void> {
+  if (!VALID_STATUSES.has(status)) {
+    throw new Error('Invalid listing status.')
+  }
+
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      },
+    }
+  )
+
+  const { error } = await supabase
+    .from('listings')
+    .update({ status })
+    .eq('id', listingId)
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/')
+  revalidatePath('/dashboard')
+  revalidatePath(`/listing/${listingId}`)
+}
+
 export async function deleteListing(listingId: string, accessToken: string): Promise<void> {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
