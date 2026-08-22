@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/app/lib/supabase/client'
-import { deleteListing } from '../actions'
+import { deleteListing, updateListingStatus } from '../actions'
 import type { DashboardListing } from '../page'
 
 const statusStyles: Record<string, string> = {
   available: 'bg-green-100 text-green-700',
-  occupied: 'bg-gray-100 text-gray-600',
+  occupied: 'bg-red-100 text-red-700',
   pending: 'bg-amber-100 text-amber-700',
   default: 'bg-gray-100 text-gray-600',
 }
 
 const dotColors: Record<string, string> = {
   available: 'bg-green-500',
-  occupied: 'bg-gray-400',
+  occupied: 'bg-red-500',
   pending: 'bg-amber-500',
   default: 'bg-gray-400',
 }
@@ -21,6 +21,10 @@ const dotColors: Record<string, string> = {
 interface ListingRowProps {
   listing: DashboardListing
   onDeleted: () => void
+  onStatusChange?: (
+    id: string,
+    status: DashboardListing['status']
+  ) => void
 }
 
 function statusLabel(s: string | null | undefined): string {
@@ -28,10 +32,26 @@ function statusLabel(s: string | null | undefined): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-export default function ListingRow({ listing, onDeleted }: ListingRowProps) {
+export default function ListingRow({ listing, onDeleted, onStatusChange }: ListingRowProps) {
   const status = listing.status || 'default'
   const heroImage = listing.images?.[0] ?? null
   const [deleting, setDeleting] = useState(false)
+  const [updatingStatus, setUpdatingStatus] = useState(false)
+
+  async function handleStatusToggle() {
+    if (updatingStatus) return
+    const next = listing.status === 'occupied' ? 'available' : 'occupied'
+    setUpdatingStatus(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      await updateListingStatus(listing.id, session.access_token, next)
+      onStatusChange?.(listing.id, next)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to update status')
+    }
+    setUpdatingStatus(false)
+  }
 
   async function handleDelete() {
     if (!confirm(`Delete "${listing.title}"? This cannot be undone.`)) return
@@ -73,11 +93,27 @@ export default function ListingRow({ listing, onDeleted }: ListingRowProps) {
 
       <p className="hidden lg:block lg:w-28 lg:text-right lg:font-bold lg:text-gray-900">KSh {listing.price.toLocaleString()}</p>
 
-      <div className="mt-3 flex items-center gap-2 lg:mt-0 lg:w-28 lg:justify-center">
+      <div className="mt-3 flex flex-wrap items-center justify-start gap-x-2 gap-y-1.5 lg:mt-0 lg:w-28 lg:justify-center">
         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusStyles[status]}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${dotColors[status]}`} />
           {statusLabel(listing.status)}
         </span>
+        <button
+          onClick={handleStatusToggle}
+          disabled={updatingStatus}
+          className={`rounded-full px-2 py-0.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+            listing.status === 'occupied'
+              ? 'bg-green-50 text-green-700 hover:bg-green-100'
+              : 'bg-red-50 text-red-700 hover:bg-red-100'
+          }`}
+          title={
+            listing.status === 'occupied'
+              ? 'Re-list this property as available'
+              : 'Hide this listing from public search'
+          }
+        >
+          {updatingStatus ? 'Saving…' : listing.status === 'occupied' ? 'Mark as Available' : 'Mark as Rented'}
+        </button>
       </div>
 
       <div className="mt-2 flex items-center gap-1 text-sm text-gray-500 lg:hidden">

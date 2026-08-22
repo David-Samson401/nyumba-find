@@ -9,6 +9,7 @@ export default async function MapPage() {
     .select('id, title, price, location, images, lat, lng')
     .not('lat', 'is', null)
     .not('lng', 'is', null)
+    .or('status.is.null,status.neq.occupied')
     .order('created_at', { ascending: false })
     .limit(200)
 

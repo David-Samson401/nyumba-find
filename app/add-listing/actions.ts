@@ -244,6 +244,7 @@ export async function updateListing(
   const water_availability = formData.get('water_availability') as string
   const bedroomsRaw = formData.get('bedrooms') as string
   const distanceRaw = (formData.get('distance_to_cbd_km') as string)?.trim()
+  const status = (formData.get('status') as string) || 'available'
 
   const price = parseInt(priceRaw, 10)
   const bedrooms = parseInt(bedroomsRaw, 10)
@@ -263,6 +264,9 @@ export async function updateListing(
   }
   if (distance_to_cbd_km !== null && (isNaN(distance_to_cbd_km) || distance_to_cbd_km < 0)) {
     return { success: false, message: 'Please enter a valid distance to CBD.' }
+  }
+  if (!['available', 'occupied', 'pending'].includes(status)) {
+    return { success: false, message: 'Invalid listing status value.' }
   }
 
   const imagesRaw = formData.get('images') as string | null
@@ -304,7 +308,7 @@ export async function updateListing(
 
   const updateData: Record<string, unknown> = {
     title, price, location, water_availability, bedrooms, distance_to_cbd_km,
-    lat, lng,
+    lat, lng, status,
   }
 
   if (validImages.length > 0) {

@@ -190,6 +190,10 @@ export default function DashboardPage() {
                 {listings.map((listing) => (
                   <ListingRow key={listing.id} listing={listing} onDeleted={() => {
                     setListings((prev) => prev.filter((l) => l.id !== listing.id))
+                  }} onStatusChange={(id, status) => {
+                    setListings((prev) =>
+                      prev.map((l) => (l.id === id ? { ...l, status } : l))
+                    )
                   }} />
                 ))}
               </div>

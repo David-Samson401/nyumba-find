@@ -164,6 +164,25 @@ export default function EditListingForm({ listing }: { listing: Listing }) {
               </div>
             </div>
 
+            {/* Status */}
+            <div>
+              <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1.5">
+                Availability Status
+              </label>
+              <select
+                id="status" name="status" required
+                defaultValue={listing.status || 'available'}
+                className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 appearance-none"
+              >
+                <option value="available">Available — bookable by tenants</option>
+                <option value="pending">Pending — application in progress</option>
+                <option value="occupied">Occupied — hidden from public search</option>
+              </select>
+              <p className="mt-1.5 text-xs text-gray-400">
+                Occupied listings are removed from the home page and map.
+              </p>
+            </div>
+
             {/* Submit */}
             <button
               type="submit"
