@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./styles/lightbox.css";
+@import "./styles/lightbox-counter.css";
 
 :root {
   --background: #faf8f5;
