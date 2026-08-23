@@ -174,7 +174,7 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
 
   return (
     <header
-      className={`sticky top-0 z-20 transition-colors duration-200 ${
+      className={`sticky top-0 z-30 transition-colors duration-200 ${
         dark
           ? 'border-b border-white/10 bg-black/20 shadow-[0_1px_3px_rgba(0,0,0,0.2)] backdrop-blur-sm'
           : 'border-b border-[#e8e4df] bg-white/80 backdrop-blur-md shadow-sm'

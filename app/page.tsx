@@ -218,7 +218,7 @@ export default async function Home({
       </section>
 
       {/* ── Filter bar — outside hero overflow, overlaps hero bottom curve ── */}
-      <div className="relative z-20 -mt-2 mx-4 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_-2px_16px_rgba(0,0,0,0.08),0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md sm:mx-6">
+      <div className="relative -mt-2 mx-4 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_-2px_16px_rgba(0,0,0,0.08),0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md sm:mx-6">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
