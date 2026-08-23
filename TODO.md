@@ -59,7 +59,7 @@
   - Dynamic OG image with listing photo, price, location, bedrooms
   - Use Next.js `ImageResponse` from `next/og`
 - [x] Update `generateMetadata` to include full OG tags
-- [ ] Test: share on WhatsApp → see rich preview card
+- [x] Test: share on WhatsApp → see rich preview card
 
 ### 11. Add Image Lightbox/Gallery
 - [ ] Install `yet-another-react-lightbox` (or similar)

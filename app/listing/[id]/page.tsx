@@ -6,6 +6,7 @@ import Header from '@/app/components/header'
 import BackButton from '@/app/components/back-button'
 import ContactLandlordButton from './contact-button'
 import ShareButtons from './share-button'
+import { ListingHeroImage, PhotoGrid } from './gallery'
 import { WaterBadge } from '@/app/components/water-badge'
 import { PageGlow } from '@/components/ui/page-glow'
 import { timeAgo } from '@/lib/utils'
@@ -141,7 +142,6 @@ export default async function ListingDetailPage({
 
   const typed = listing as Listing
   const validImages = (typed.images ?? []).filter(isValidStorageUrl)
-  const heroImage = validImages[0] ?? null
 
   let landlord: LandlordProfile | null = null
   let responseStats: LandlordResponseStats | null = null
@@ -187,31 +187,11 @@ export default async function ListingDetailPage({
       <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200">
           {/* Image */}
-          <div className="relative aspect-[16/9] w-full bg-gray-100">
-            {heroImage ? (
-              <>
-                <img
-                  src={heroImage}
-                  alt={typed.title}
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-                {typed.is_featured && (
-                  <div className="absolute right-4 top-4">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-semibold text-amber-900 shadow-sm">
-                      ⭐ FEATURED
-                    </span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-300">
-                <svg className="h-12 w-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.2} aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" />
-                </svg>
-                <span className="text-sm text-gray-400">No photos</span>
-              </div>
-            )}
-          </div>
+          <ListingHeroImage
+            title={typed.title}
+            images={validImages}
+            isFeatured={typed.is_featured}
+          />
 
           {/* Details */}
           <div className="p-6 sm:p-8">
@@ -274,24 +254,8 @@ export default async function ListingDetailPage({
               </span>
             </div>
 
-            {/* Photo gallery — secondary images */}
-            {validImages.length > 1 && (
-              <div className="mt-8 border-t border-gray-100 pt-6">
-                <h2 className="text-sm font-semibold text-gray-900 mb-4">Photos</h2>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {validImages.map((url, i) => (
-                    <div key={i} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-gray-100">
-                      <img
-                        src={url}
-                        alt={`${typed.title} — photo ${i + 1}`}
-                        className="absolute inset-0 h-full w-full object-cover"
-                        loading="lazy"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Photo gallery — lightbox */}
+            <PhotoGrid title={typed.title} images={validImages} />
 
             {/* About the Landlord */}
             {landlord && (
