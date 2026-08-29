@@ -62,29 +62,29 @@
 - [x] Test: share on WhatsApp → see rich preview card
 
 ### 11. Add Image Lightbox/Gallery
-- [ ] Install `yet-another-react-lightbox` (or similar)
-- [ ] In `app/listing/[id]/page.tsx`:
+- [x] Install `yet-another-react-lightbox` (or similar)
+- [x] In `app/listing/[id]/page.tsx`:
   - Wrap photo grid in lightbox component
   - Enable swipe gestures for mobile
   - Show image counter (1/5)
   - Add zoom capability
-- [ ] Test: click photo → fullscreen → swipe → close
+- [x] Test: click photo → fullscreen → swipe → close
 
 ### 12. Add Legal Pages
-- [ ] Create `app/terms/page.tsx`:
+- [x] Create `app/terms/page.tsx`:
   - Terms of Service (customize for Kenya rental market)
   - Cover: user obligations, listing accuracy, payment terms, liability
-- [ ] Create `app/privacy/page.tsx`:
+- [x] Create `app/privacy/page.tsx`:
   - Privacy Policy (Kenya Data Protection Act 2019 compliant)
   - Cover: data collected, Supabase hosting, cookies, user rights
-- [ ] In `app/components/footer.tsx`:
+- [x] In `app/components/footer.tsx`:
   - Add links to /terms and /privacy
-- [ ] In `app/signup/page.tsx`:
+- [x] In `app/signup/page.tsx`:
   - Add checkbox: "I agree to the Terms of Service and Privacy Policy"
-- [ ] Test: visit /terms, /privacy → verify content is relevant
+- [x] Test: visit /terms, /privacy → verify content is relevant
 
 ### 13. Integrate Payment Gateway (M-Pesa)
-- [ ] Create migration: `transactions` table
+- [0] Create migration: `transactions` table
   ```sql
   CREATE TABLE transactions (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -100,37 +100,37 @@
   ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
   -- Add RLS policies
   ```
-- [ ] Create Edge Function: `supabase/functions/mpesa-stk-push/index.ts`
+- [0] Create Edge Function: `supabase/functions/mpesa-stk-push/index.ts`
   - Accept: phone number, amount, listing_id
   - Call Safaricom Daraja API for STK push
   - Store pending transaction
-- [ ] Create Edge Function: `supabase/functions/mpesa-callback/index.ts`
+- [0] Create Edge Function: `supabase/functions/mpesa-callback/index.ts`
   - Handle M-Pesa callback
   - Update transaction status
   - Activate boost if payment successful
 - [x] In `app/premium/actions.ts`:
   - Replace `activateFreeBoost` with paid flow
   - Trigger STK push → wait for callback → activate boost
-- [ ] In `app/profile/page.tsx` (Balance tab):
+- [0] In `app/profile/page.tsx` (Balance tab):
   - Fetch real transactions from DB
   - Show real balance
-- [ ] Add env vars: `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`
-- [ ] Test: full payment flow end-to-end
+- [0] Add env vars: `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`
+- [0] Test: full payment flow end-to-end
 
 ### 14. Add Email Notifications
-- [ ] Create Edge Function: `supabase/functions/send-email/index.ts`
+- [0] Create Edge Function: `supabase/functions/send-email/index.ts`
   - Use Resend API (or SendGrid)
   - Accept: to, subject, html body
-- [ ] Create email templates (HTML):
+- [0] Create email templates (HTML):
   - New message notification
   - Listing boosted confirmation
   - Welcome email
   - Password reset (handled by Supabase already)
-- [ ] Trigger emails from server actions:
+- [0] Trigger emails from server actions:
   - New message → email recipient
   - Boost activated → email landlord
-- [ ] Add env var: `RESEND_API_KEY`
-- [ ] Test: send message → verify email received
+- [0] Add env var: `RESEND_API_KEY`
+- [0] Test: send message → verify email received
 
 ---
 

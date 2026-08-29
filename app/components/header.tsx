@@ -7,9 +7,10 @@ import { useAuth } from '@/app/components/auth-provider'
 import BackButton from '@/app/components/back-button'
 import { getUnreadCount } from '@/app/messages/actions'
 import { getUnreadCount as getNotifUnreadCount } from '@/app/notifications/actions'
+import { supabase } from '@/app/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
 import { ExpandableTabs } from '@/components/ui/expandable-tabs'
-import { Heart, MessageSquare, Bell, Star, LayoutDashboard, Map, Bookmark, ChartBar, X } from 'lucide-react'
+import { Heart, MessageSquare, Bell, Star, LayoutDashboard, Map, Bookmark, ChartBar, X, Shield } from 'lucide-react'
 
 function UserMenu({
   user,
@@ -26,6 +27,19 @@ function UserMenu({
   const ref = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
   const { signOut } = useAuth()
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  useEffect(() => {
+    const checkAdmin = async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .single()
+      setIsAdmin(data?.is_admin ?? false)
+    }
+    checkAdmin()
+  }, [user.id])
 
   useEffect(() => {
     onOpenChange(false)
@@ -54,6 +68,7 @@ function UserMenu({
   const items = [
     { label: 'My adverts', href: '/dashboard' },
     { label: 'My Account', href: '/profile' },
+    ...(isAdmin ? [{ label: 'Admin Panel', href: '/admin' }] : []),
   ]
 
   return (
@@ -88,6 +103,7 @@ function UserMenu({
               onClick={() => onOpenChange(false)}
               className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
             >
+              {item.href === '/admin' && <Shield className="h-4 w-4 text-blue-600" />}
               {item.label}
             </Link>
           ))}
@@ -112,11 +128,25 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
   const { user, isLoading: authLoading, signOut, session } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifUnreadCount, setNotifUnreadCount] = useState(0)
+  const [isAdmin, setIsAdmin] = useState(false)
   const isBack = variant === 'back'
   const ref = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
   const isHome = pathname === '/'
   const dark = isHome
+
+  useEffect(() => {
+    if (!user) return
+    const checkAdmin = async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .single()
+      setIsAdmin(data?.is_admin ?? false)
+    }
+    checkAdmin()
+  }, [user])
 
   const handleUserMenuOpenChange = useCallback((open: boolean) => {
     setUserMenuOpen(open)
@@ -349,6 +379,12 @@ export default function Header({ variant }: { variant?: 'default' | 'back' }) {
                 <LayoutDashboard className="h-4 w-4 text-gray-400" />
                 My adverts
               </Link>
+              {isAdmin && (
+                <Link href="/admin" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                  <Shield className="h-4 w-4 text-blue-600" />
+                  Admin Panel
+                </Link>
+              )}
               <div className="border-t border-gray-100" />
               {user ? (
                 <div className="border-b border-gray-100 px-4 py-3">

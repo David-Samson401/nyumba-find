@@ -57,13 +57,23 @@ export default function Footer() {
             </ul>
             <div className="mt-4 flex items-center gap-1 text-sm text-gray-500">
               <Mail className="h-3.5 w-3.5" />
-              info@nyumbafind.co.ke
+              divokorino284@gmail.com
             </div>
           </div>
         </div>
 
-        <div className="mt-10 border-t border-gray-100 pt-6 text-center">
-          <p className="text-xs text-gray-400">&copy; {new Date().getFullYear()} NyumbaFind. All rights reserved.</p>
+        <div className="mt-10 border-t border-gray-100 pt-6">
+          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+            <p className="text-xs text-gray-400">&copy; {new Date().getFullYear()} NyumbaFind. All rights reserved.</p>
+            <div className="flex gap-6">
+              <Link href="/terms" className="text-xs text-gray-400 transition hover:text-gray-600">
+                Terms of Service
+              </Link>
+              <Link href="/privacy" className="text-xs text-gray-400 transition hover:text-gray-600">
+                Privacy Policy
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </footer>
