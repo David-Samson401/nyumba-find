@@ -137,8 +137,8 @@
 ## 🟡 SHOULD-HAVE — Competitive Differentiators
 
 ### 15. Add Admin/Moderation Panel
-- [ ] Create migration: add `is_admin` boolean to `profiles` (default false)
-- [ ] Create migration: `reported_listings` table
+- [x] Create migration: add `is_admin` boolean to `profiles` (default false)
+- [x] Create migration: `reported_listings` table
   ```sql
   CREATE TABLE reported_listings (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -149,12 +149,12 @@
     created_at TIMESTAMPTZ DEFAULT now()
   );
   ```
-- [ ] Create `app/admin/page.tsx` — admin dashboard
-- [ ] Create `app/admin/listings/page.tsx` — manage all listings
-- [ ] Create `app/admin/reports/page.tsx` — view reported listings
-- [ ] In `app/listing/[id]/page.tsx` — add "Report Listing" button
-- [ ] Protect admin routes: check `is_admin` in middleware or page
-- [ ] Test: report a listing → admin sees it → admin resolves
+- [x] Create `app/admin/page.tsx` — admin dashboard
+- [x] Create `app/admin/listings/page.tsx` — manage all listings
+- [x] Create `app/admin/reports/page.tsx` — view reported listings
+- [x] In `app/listing/[id]/page.tsx` — add "Report Listing" button
+- [x] Protect admin routes: check `is_admin` in middleware or page
+- [x] Test: report a listing → admin sees it → admin resolves
 
 ### 16. Add Cross-Landlord Duplicate Detection
 - [x] In `app/add-listing/actions.ts` `createListing`:
