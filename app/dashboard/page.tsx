@@ -17,7 +17,17 @@ export type DashboardListing = {
   status: 'available' | 'occupied' | 'pending'
   views_count: number
   created_at: string
+  expires_at: string | null
   landlord_id: string | null
+}
+
+export function getDaysUntilExpiry(expiresAt: string | null): number | null {
+  if (!expiresAt) return null
+  const now = new Date()
+  const expiry = new Date(expiresAt)
+  const diffTime = expiry.getTime() - now.getTime()
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+  return diffDays
 }
 
 export default function DashboardPage() {

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { supabase } from '@/app/lib/supabase/client'
-import { deleteListing, updateListingStatus } from '../actions'
+import { deleteListing, updateListingStatus, renewListing } from '../actions'
 import type { DashboardListing } from '../page'
+import { getDaysUntilExpiry } from '../page'
 
 const statusStyles: Record<string, string> = {
   available: 'bg-green-100 text-green-700',
@@ -33,10 +35,16 @@ function statusLabel(s: string | null | undefined): string {
 }
 
 export default function ListingRow({ listing, onDeleted, onStatusChange }: ListingRowProps) {
+  const router = useRouter()
   const status = listing.status || 'default'
   const heroImage = listing.images?.[0] ?? null
   const [deleting, setDeleting] = useState(false)
   const [updatingStatus, setUpdatingStatus] = useState(false)
+  const [renewing, setRenewing] = useState(false)
+
+  function handleCardClick() {
+    router.push(`/listing/${listing.id}`)
+  }
 
   async function handleStatusToggle() {
     if (updatingStatus) return
@@ -51,6 +59,21 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
       alert(err instanceof Error ? err.message : 'Failed to update status')
     }
     setUpdatingStatus(false)
+  }
+
+  async function handleRenew() {
+    if (renewing) return
+    setRenewing(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      await renewListing(listing.id, session.access_token)
+      onStatusChange?.(listing.id, listing.status) // Trigger re-fetch
+      window.location.reload() // Simple reload to refresh expiry date
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to renew listing')
+    }
+    setRenewing(false)
   }
 
   async function handleDelete() {
@@ -68,7 +91,10 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
   }
 
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition-all duration-300 hover:shadow-lg hover:shadow-blue-400/15 hover:ring-2 hover:ring-blue-400 lg:flex lg:items-center lg:gap-6 lg:p-5">
+    <div
+      onClick={handleCardClick}
+      className="cursor-pointer rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition-all duration-300 hover:shadow-lg hover:shadow-blue-400/15 hover:ring-2 hover:ring-blue-400 lg:flex lg:items-center lg:gap-6 lg:p-5"
+    >
       <div className="flex items-start gap-4 lg:flex-shrink-0 lg:gap-0">
         {heroImage ? (
           <img src={heroImage} alt={listing.title} className="h-16 w-16 rounded-lg object-cover" />
@@ -98,8 +124,36 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
           <span className={`h-1.5 w-1.5 rounded-full ${dotColors[status]}`} />
           {statusLabel(listing.status)}
         </span>
+        {listing.expires_at && (() => {
+          const days = getDaysUntilExpiry(listing.expires_at)
+          if (days === null) return null
+          if (days < 0) {
+            return (
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                Expired
+              </span>
+            )
+          }
+          if (days <= 7) {
+            return (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                {days}d left
+              </span>
+            )
+          }
+          return (
+            <span className="hidden lg:inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+              {days}d
+            </span>
+          )
+        })()}
         <button
-          onClick={handleStatusToggle}
+          onClick={(e) => {
+            e.stopPropagation()
+            handleStatusToggle()
+          }}
           disabled={updatingStatus}
           className={`rounded-full px-2 py-0.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
             listing.status === 'occupied'
@@ -138,17 +192,8 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
 
       <div className="mt-3 flex items-center gap-2 lg:mt-0 lg:w-28 lg:justify-end">
         <Link
-          href={`/listing/${listing.id}`}
-          className="rounded-lg p-2 text-gray-400 transition hover:bg-blue-50 hover:text-blue-600"
-          aria-label="View listing"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="m2.695 14.762-1.262 4.232a.75.75 0 0 0 .916.916l4.232-1.262a3.75 3.75 0 0 0 2.995-1.763l4.79-7.185a1.5 1.5 0 0 0-.356-2.006l-2.232-1.674a1.5 1.5 0 0 0-2.006.356L5.728 12.03a3.75 3.75 0 0 0-1.763 2.995Z" />
-            <path d="M12.233 2.075a1.5 1.5 0 0 1 2.006.356l1.674 2.232a1.5 1.5 0 0 1-.356 2.006l-7.185 4.79a1.5 1.5 0 0 1-.356-.356l4.79-7.185a1.5 1.5 0 0 1 1.763-2.995l2.232 1.674a.75.75 0 0 1 .132.098l-2.7-3.62Z" />
-          </svg>
-        </Link>
-        <Link
           href={`/listing/${listing.id}/edit`}
+          onClick={(e) => e.stopPropagation()}
           className="rounded-lg p-2 text-gray-400 transition hover:bg-blue-50 hover:text-blue-600"
           aria-label="Edit listing"
         >
@@ -161,7 +206,10 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
           <button
             className="rounded-lg p-2 text-amber-500 transition hover:bg-amber-50 hover:text-amber-600"
             aria-label="Boost listing"
-            onClick={() => alert('Boost coming soon — KSh 1,000')}
+            onClick={(e) => {
+              e.stopPropagation()
+              alert('Boost coming soon — KSh 1,000')
+            }}
           >
             <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fillRule="evenodd" d="M10.339 2.237a.532.532 0 0 0-.678 0 11.947 11.947 0 0 1-7.078 2.75.5.5 0 0 0-.479.425A12.11 12.11 0 0 0 2 7c0 5.163 3.26 9.564 7.834 11.257a.48.48 0 0 0 .332 0C14.74 16.564 18 12.163 18 7.001c0-.55-.035-1.097-.104-1.63a.5.5 0 0 0-.479-.425A11.938 11.938 0 0 1 10.34 2.236Z" clipRule="evenodd" />
@@ -169,7 +217,24 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
           </button>
         )}
         <button
-          onClick={handleDelete}
+          onClick={(e) => {
+            e.stopPropagation()
+            handleRenew()
+          }}
+          disabled={renewing}
+          className="rounded-lg p-2 text-blue-500 transition hover:bg-blue-50 hover:text-blue-600 disabled:opacity-40"
+          aria-label="Renew listing"
+          title="Extend expiry by 30 days"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H4.28a.75.75 0 0 0-.75.75v3.955a.75.75 0 0 0 1.5 0v-2.433l.311.312a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.48-.228Zm-11.124-3.35a.75.75 0 0 0 1.48.228 5.5 5.5 0 0 1 9.201-2.466l.312.311h-2.433a.75.75 0 0 0 0 1.5h3.955a.75.75 0 0 0 .75-.75V2.955a.75.75 0 0 0-1.5 0v2.433l-.311-.312A7 7 0 0 0 3.952 8.178Z" clipRule="evenodd" />
+          </svg>
+        </button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            handleDelete()
+          }}
           disabled={deleting}
           className="rounded-lg p-2 text-red-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
           aria-label="Delete listing"

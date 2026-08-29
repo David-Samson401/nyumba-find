@@ -58,3 +58,29 @@ export async function deleteListing(listingId: string, accessToken: string): Pro
 
   revalidatePath('/dashboard')
 }
+
+export async function renewListing(listingId: string, accessToken: string): Promise<void> {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      },
+    }
+  )
+
+  // Extend expiry by 30 days from now
+  const newExpiry = new Date()
+  newExpiry.setDate(newExpiry.getDate() + 30)
+
+  const { error } = await supabase
+    .from('listings')
+    .update({ expires_at: newExpiry.toISOString() })
+    .eq('id', listingId)
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/dashboard')
+}

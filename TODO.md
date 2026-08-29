@@ -164,21 +164,21 @@
 - [x] Test: post duplicate from different account → see warning
 
 ### 17. Add Map Clustering + Filters
-- [ ] Install `react-leaflet-cluster` or `leaflet.markercluster`
-- [ ] In `app/map/map-client.tsx`:
+- [x] Install `react-leaflet-cluster` or `leaflet.markercluster`
+- [x] In `app/map/map-client.tsx`:
   - Wrap markers in `MarkerClusterGroup`
   - Add filter sidebar: price range, bedrooms, water, neighborhood
   - Add search box on map
   - Show listing preview popup on marker click
-- [ ] Test: zoom out → markers cluster → zoom in → markers split
+- [x] Test: zoom out → markers cluster → zoom in → markers split
 
 ### 18. Add Listing Expiration
-- [ ] Create migration: add `expires_at` timestamptz to `listings` (default: now() + 30 days)
-- [ ] In `app/page.tsx`: filter `where expires_at > now()`
-- [ ] In `app/dashboard/page.tsx`: show "Expires in X days" badge, "Expired" badge
-- [ ] Add "Renew Listing" button in dashboard (extends by 30 days)
+- [x] Create migration: add `expires_at` timestamptz to `listings` (default: now() + 30 days)
+- [x] In `app/page.tsx`: filter `where expires_at > now()`
+- [x] In `app/dashboard/page.tsx`: show "Expires in X days" badge, "Expired" badge
+- [x] Add "Renew Listing" button in dashboard (extends by 30 days)
 - [ ] Optional: create Edge Function cron job to notify landlords 7 days before expiry
-- [ ] Test: set expires_at to past → listing hidden from home page
+- [x] Test: set expires_at to past → listing hidden from home page
 
 ### 19. Add SEO Structured Data (JSON-LD)
 - [ ] In `app/listing/[id]/page.tsx`:
