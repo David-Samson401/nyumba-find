@@ -32,12 +32,27 @@ export default function AdminReportsPage() {
   const fetchReports = useCallback(async () => {
     let query = supabase
       .from('reported_listings')
-      .select('*, listing:listings(title, location, images), reporter:profiles!reported_listings_reporter_id_fkey(full_name, email)')
+      .select('*, listing:listings(title, location, images)')
       .order('created_at', { ascending: false })
 
     if (filter !== 'all') query = query.eq('status', filter)
     const { data } = await query
-    setReports((data ?? []) as Report[])
+
+    // Fetch reporter profiles separately since FK points to auth.users, not profiles
+    const reports = (data ?? []) as Report[]
+    const reporterIds = reports.map((r) => r.reporter_id).filter(Boolean)
+    if (reporterIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', reporterIds)
+      const profileMap = new Map((profiles ?? []).map((p: any) => [p.id, p]))
+      for (const report of reports) {
+        report.reporter = profileMap.get(report.reporter_id) ?? null
+      }
+    }
+
+    setReports(reports)
     setLoading(false)
   }, [filter])
 
