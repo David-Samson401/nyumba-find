@@ -1,6 +1,21 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  useSortable,
+  arrayMove,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { supabase } from '@/app/lib/supabase/client'
 import { compressImage } from '@/lib/compressImage'
 import { useAuth } from '@/app/components/auth-provider'
@@ -152,6 +167,96 @@ function ThumbnailOverlay({
   )
 }
 
+// ─── Sortable thumbnail ───────────────────────────────────────────────────────
+
+function SortableThumbnail({
+  preview,
+  index,
+  isUploading,
+  uploadDone,
+  onRemove,
+}: {
+  preview: Preview
+  index: number
+  isUploading: boolean
+  uploadDone: number
+  onRemove: (idx: number) => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: preview.objectUrl })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  }
+
+  let status: 'idle' | 'done' | 'active' | 'queued' = 'idle'
+  if (isUploading) {
+    if (index < uploadDone) status = 'done'
+    else if (index === uploadDone) status = 'active'
+    else status = 'queued'
+  }
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-gray-200"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={preview.objectUrl}
+        alt={preview.file.name}
+        className="h-full w-full object-cover"
+      />
+
+      <ThumbnailOverlay status={status} />
+
+      {/* Cover badge on first image */}
+      {index === 0 && !isUploading && (
+        <div className="absolute bottom-1 left-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-white">
+          Cover
+        </div>
+      )}
+
+      {/* File size badge (hidden while uploading or on cover) */}
+      {!isUploading && index !== 0 && (
+        <div className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] leading-tight text-white backdrop-blur-sm">
+          {formatMB(preview.file.size)} MB
+        </div>
+      )}
+
+      {/* Drag handle + remove row */}
+      {!isUploading && (
+        <>
+          <button
+            type="button"
+            {...listeners}
+            {...attributes}
+            aria-label="Drag to reorder"
+            className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded bg-black/50 text-white/80 transition hover:bg-black/70 cursor-grab active:cursor-grabbing"
+          >
+            <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M7 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM13 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => onRemove(index)}
+            aria-label={`Remove "${preview.file.name}"`}
+            className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900/75 text-white shadow transition hover:bg-red-600 focus:outline-none focus:ring-1 focus:ring-red-400"
+          >
+            <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+            </svg>
+          </button>
+        </>
+      )}
+    </li>
+  )
+}
+
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function ListingForm() {
@@ -177,6 +282,18 @@ export default function ListingForm() {
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    setPreviews((prev) => {
+      const oldIndex = prev.findIndex((p) => p.objectUrl === active.id)
+      const newIndex = prev.findIndex((p) => p.objectUrl === over.id)
+      return arrayMove(prev, oldIndex, newIndex)
+    })
+  }
 
   // Keep a ref to the latest previews so the unmount cleanup can revoke all URLs
   // even if the effect ran before the last state update.
@@ -667,67 +784,25 @@ export default function ListingForm() {
 
               {/* Thumbnail grid */}
               {previews.length > 0 && (
-                <ul
-                  className="mt-3 flex flex-wrap gap-3"
-                  aria-label="Selected photos"
-                >
-                  {previews.map((preview, idx) => {
-                    // Determine per-thumbnail upload status.
-                    let status: 'idle' | 'done' | 'active' | 'queued' = 'idle'
-                    if (isUploading) {
-                      if (idx < uploadDone) status = 'done'
-                      else if (idx === uploadDone) status = 'active'
-                      else status = 'queued'
-                    }
-
-                    return (
-                      <li
-                        key={preview.objectUrl}
-                        className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-gray-200"
-                      >
-                        {/*
-                         * Must use <img> here — next/image doesn't accept blob: URLs.
-                         * eslint-disable-next-line is intentional.
-                         */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={preview.objectUrl}
-                          alt={preview.file.name}
-                          className="h-full w-full object-cover"
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                  <SortableContext items={previews.map((p) => p.objectUrl)} strategy={horizontalListSortingStrategy}>
+                    <ul
+                      className="mt-3 flex flex-wrap gap-3"
+                      aria-label="Selected photos — drag to reorder"
+                    >
+                      {previews.map((preview, idx) => (
+                        <SortableThumbnail
+                          key={preview.objectUrl}
+                          preview={preview}
+                          index={idx}
+                          isUploading={isUploading}
+                          uploadDone={uploadDone}
+                          onRemove={removePreview}
                         />
-
-                        {/* Per-image upload status overlay */}
-                        <ThumbnailOverlay status={status} />
-
-                        {/* File size badge (hidden while uploading) */}
-                        {!isUploading && (
-                          <div className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] leading-tight text-white backdrop-blur-sm">
-            {formatMB(preview.file.size)} MB
-          </div>
-        )}
-
-                        {/* Remove button (hidden while uploading) */}
-                        {!isUploading && (
-                          <button
-                            type="button"
-                            onClick={() => removePreview(idx)}
-                            aria-label={`Remove "${preview.file.name}"`}
-                            className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900/75 text-white shadow transition hover:bg-red-600 focus:outline-none focus:ring-1 focus:ring-red-400"
-                          >
-                            <svg
-                              className="h-3 w-3"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
-                            </svg>
-                          </button>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
+                      ))}
+                    </ul>
+                  </SortableContext>
+                </DndContext>
               )}
             </div>
 

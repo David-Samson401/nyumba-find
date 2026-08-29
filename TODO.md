@@ -187,12 +187,12 @@
 - [ ] Test: run through Google Rich Results Test → no errors
 
 ### 20. Add Image Reordering
-- [ ] Install `@dnd-kit/core` and `@dnd-kit/sortable`
-- [ ] In `app/add-listing/listing-form.tsx`:
+- [x] Install `@dnd-kit/core` and `@dnd-kit/sortable`
+- [x] In `app/add-listing/listing-form.tsx`:
   - Make thumbnails sortable via drag-and-drop
   - Update image URL array order on drag end
   - Show "Cover" badge on first image
-- [ ] In `app/listing/[id]/edit/edit-form.tsx`:
+- [x] In `app/listing/[id]/edit/edit-form.tsx`:
   - Same drag-and-drop reordering for existing images
 - [ ] Test: upload 3 photos → reorder → save → verify order persists
 
