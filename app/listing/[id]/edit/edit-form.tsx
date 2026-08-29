@@ -1,6 +1,21 @@
 'use client'
 
-import { useActionState, useTransition, useEffect, useRef } from 'react'
+import { useActionState, useTransition, useEffect, useRef, useState } from 'react'
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  useSortable,
+  arrayMove,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { supabase } from '@/app/lib/supabase/client'
 import { updateListing, type ListingFormState } from '@/app/add-listing/actions'
 
@@ -25,11 +40,64 @@ function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
   )
 }
 
+function SortableImage({ url, index }: { url: string; index: number }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: url })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  }
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-gray-200"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt="" className="h-full w-full object-cover" />
+
+      {index === 0 && (
+        <div className="absolute bottom-1 left-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-white">
+          Cover
+        </div>
+      )}
+
+      <button
+        type="button"
+        {...listeners}
+        {...attributes}
+        aria-label="Drag to reorder"
+        className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded bg-black/50 text-white/80 transition hover:bg-black/70 cursor-grab active:cursor-grabbing"
+      >
+        <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M7 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM13 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" />
+        </svg>
+      </button>
+    </li>
+  )
+}
+
 export default function EditListingForm({ listing }: { listing: Listing }) {
   const [state, formAction, pending] = useActionState(updateListing, null)
   const [, startTransition] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
+  const [images, setImages] = useState(listing.images)
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    setImages((prev) => {
+      const oldIndex = prev.indexOf(active.id as string)
+      const newIndex = prev.indexOf(over.id as string)
+      return arrayMove(prev, oldIndex, newIndex)
+    })
+  }
 
   useEffect(() => {
     if (state && !state.success && state.message !== 'DUPLICATE_DETECTED') {
@@ -41,7 +109,7 @@ export default function EditListingForm({ listing }: { listing: Listing }) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
     formData.append('_listingId', listing.id)
-    formData.append('images', JSON.stringify(listing.images))
+    formData.append('images', JSON.stringify(images))
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.access_token) {
@@ -182,6 +250,24 @@ export default function EditListingForm({ listing }: { listing: Listing }) {
                 Occupied listings are removed from the home page and map.
               </p>
             </div>
+
+            {/* Photos — drag to reorder */}
+            {images.length > 0 && (
+              <div>
+                <p className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Photos <span className="font-normal text-gray-400">drag to reorder</span>
+                </p>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                  <SortableContext items={images} strategy={horizontalListSortingStrategy}>
+                    <ul className="flex flex-wrap gap-3" aria-label="Listing photos — drag to reorder">
+                      {images.map((url, idx) => (
+                        <SortableImage key={url} url={url} index={idx} />
+                      ))}
+                    </ul>
+                  </SortableContext>
+                </DndContext>
+              </div>
+            )}
 
             {/* Submit */}
             <button
