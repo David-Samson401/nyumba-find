@@ -161,7 +161,7 @@
   - Before inserting, query ALL listings (not just user's) for similar title + location
   - Use `ilike` for fuzzy title match
   - Show warning if match found: "A similar listing exists. Are you the owner?"
-- [ ] Test: post duplicate from different account → see warning
+- [x] Test: post duplicate from different account → see warning
 
 ### 17. Add Map Clustering + Filters
 - [ ] Install `react-leaflet-cluster` or `leaflet.markercluster`
