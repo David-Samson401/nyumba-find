@@ -1,8 +1,11 @@
 'use client'
 
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
+import MarkerClusterGroup from 'react-leaflet-cluster'
 import Link from 'next/link'
 import 'leaflet/dist/leaflet.css'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
+import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import L from 'leaflet'
 
 // Fix default marker icons (Leaflet needs explicit image path in bundled apps)
@@ -21,6 +24,15 @@ export type MapListing = {
   images: string[]
   lat: number
   lng: number
+  bedrooms?: number
+  water_availability?: string
+  status?: string
+}
+
+const waterIcons: Record<string, string> = {
+  constant: '💧',
+  intermittent: '',
+  none: '️',
 }
 
 export function ListingMap({ listings, center }: { listings: MapListing[]; center?: [number, number] }) {
@@ -38,30 +50,49 @@ export function ListingMap({ listings, center }: { listings: MapListing[]; cente
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {listings
-        .filter((l) => l.lat != null && l.lng != null)
-        .map((l) => (
-          <Marker key={l.id} position={[l.lat, l.lng]}>
-            <Popup>
-              <Link href={`/listing/${l.id}`} className="no-underline">
-                <div className="w-40">
-                  {l.images?.[0] && (
-                    <img
-                      src={l.images[0]}
-                      alt={l.title}
-                      className="mb-1 h-24 w-full rounded-lg object-cover"
-                    />
-                  )}
-                  <p className="truncate text-xs font-semibold text-gray-900">{l.title}</p>
-                  <p className="text-xs text-gray-500">{l.location}</p>
-                  <p className="mt-0.5 text-xs font-bold text-blue-600">
-                    KSh {l.price.toLocaleString()}
-                  </p>
-                </div>
-              </Link>
-            </Popup>
-          </Marker>
-        ))}
+      <MarkerClusterGroup
+        chunkedLoading
+        maxClusterRadius={50}
+        spiderfyOnMaxZoom={true}
+        showCoverageOnHover={false}
+      >
+        {listings
+          .filter((l) => l.lat != null && l.lng != null)
+          .map((l) => (
+            <Marker key={l.id} position={[l.lat, l.lng]}>
+              <Popup>
+                <Link href={`/listing/${l.id}`} className="no-underline">
+                  <div className="w-44">
+                    {l.images?.[0] && (
+                      <img
+                        src={l.images[0]}
+                        alt={l.title}
+                        className="mb-1.5 h-24 w-full rounded-lg object-cover"
+                      />
+                    )}
+                    <p className="truncate text-xs font-semibold text-gray-900">{l.title}</p>
+                    <p className="text-xs text-gray-500">{l.location}</p>
+                    <div className="mt-1 flex items-center justify-between">
+                      <p className="text-xs font-bold text-blue-600">
+                        KSh {l.price.toLocaleString()}
+                      </p>
+                      {l.water_availability && (
+                        <span className="text-xs" title={`Water: ${l.water_availability}`}>
+                          {waterIcons[l.water_availability] ?? ''}
+                        </span>
+                      )}
+                    </div>
+                    {l.bedrooms != null && (
+                      <p className="mt-0.5 text-xs text-gray-400">
+                        {l.bedrooms === 0 ? 'Bedsitter' : `${l.bedrooms} BR`}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              </Popup>
+            </Marker>
+          ))}
+      </MarkerClusterGroup>
     </MapContainer>
   )
 }

@@ -3,7 +3,8 @@
     "allow": [
       "Bash(npm *)",
       "Bash(find *)",
-      "Bash(/users/user/.nvm/versions/node/v22.23.2/lib/node_modules/supabase/node_modules/@supabase/cli-darwin-x64/bin/supabase *)"
+      "Bash(/users/user/.nvm/versions/node/v22.23.2/lib/node_modules/supabase/node_modules/@supabase/cli-darwin-x64/bin/supabase *)",
+      "Bash(node *)"
     ]
   },
   "$version": 4

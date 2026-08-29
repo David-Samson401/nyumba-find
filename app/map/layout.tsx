@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 
 export default function MapLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-screen bg-[#f8f9fb]">
+    <div className="fixed inset-0 flex flex-col bg-[#f8f9fb]">
       <Header />
-      {children}
+      <div className="flex-1 overflow-hidden">{children}</div>
     </div>
   )
 }
