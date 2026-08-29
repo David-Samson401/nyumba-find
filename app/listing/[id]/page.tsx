@@ -6,6 +6,7 @@ import Header from '@/app/components/header'
 import BackButton from '@/app/components/back-button'
 import ContactLandlordButton from './contact-button'
 import ShareButtons from './share-button'
+import ReportButton from './report-button'
 import { ListingHeroImage, PhotoGrid } from './gallery'
 import { WaterBadge } from '@/app/components/water-badge'
 import { PageGlow } from '@/components/ui/page-glow'
@@ -235,6 +236,9 @@ export default async function ListingDetailPage({
                 title={typed.title}
                 shareText={`${typed.title} — KES ${typed.price.toLocaleString('en-KE')}/mo · ${typed.location}`}
               />
+              <div className="sm:ml-auto">
+                <ReportButton listingId={typed.id} />
+              </div>
             </div>
 
             {/* Footer meta */}
