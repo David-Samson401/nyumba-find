@@ -181,7 +181,7 @@
 - [x] Test: set expires_at to past → listing hidden from home page
 
 ### 19. Add SEO Structured Data (JSON-LD)
-- [ ] In `app/listing/[id]/page.tsx`:
+- [x] In `app/listing/[id]/page.tsx`:
   - Add `<script type="application/ld+json">` with Product/Offer schema
   - Include: name, price, priceCurrency (KES), availability, image, address
 - [ ] Test: run through Google Rich Results Test → no errors

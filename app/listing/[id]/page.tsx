@@ -144,6 +144,30 @@ export default async function ListingDetailPage({
   const typed = listing as Listing
   const validImages = (typed.images ?? []).filter(isValidStorageUrl)
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nyumbafind.com'
+  const listingUrl = `${siteUrl}/listing/${typed.id}`
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: typed.title,
+    description: `${typed.bedrooms} bedroom${typed.bedrooms !== 1 ? 's' : ''} rental in ${typed.location}. Real photos, no broker fees.`,
+    url: listingUrl,
+    image: validImages.length > 0 ? validImages : undefined,
+    offers: {
+      '@type': 'Offer',
+      price: typed.price,
+      priceCurrency: 'KES',
+      availability: 'https://schema.org/InStock',
+      url: listingUrl,
+    },
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: typed.location,
+      addressCountry: 'KE',
+    },
+  }
+
   let landlord: LandlordProfile | null = null
   let responseStats: LandlordResponseStats | null = null
   if (typed.landlord_id) {
@@ -164,6 +188,10 @@ export default async function ListingDetailPage({
     <div className="relative min-h-screen bg-[#faf8f5]">
       <PageGlow />
       <ViewTracker listingId={typed.id} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Navbar */}
       <Header />
 
