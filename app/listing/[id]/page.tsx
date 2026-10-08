@@ -14,6 +14,9 @@ import { timeAgo } from '@/lib/utils'
 import { formatPhone } from '@/app/lib/phone'
 import ViewTracker from './view-tracker'
 
+// Force dynamic rendering — this route depends on live Supabase data
+export const dynamic = 'force-dynamic'
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 type Listing = {
@@ -80,8 +83,6 @@ function isProfileComplete(profile: LandlordProfile): boolean {
   )
 }
 
-const supabase = createServerClient()
-
 // ─── Metadata ────────────────────────────────────────────────────────────────
 
 export async function generateMetadata({
@@ -90,6 +91,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+  const supabase = createServerClient()
+
   const { data } = await supabase
     .from('listings')
     .select('title, price, location, bedrooms')
@@ -130,6 +133,7 @@ export default async function ListingDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  const supabase = createServerClient()
 
   const { data: listing, error } = await supabase
     .from('listings')
