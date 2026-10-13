@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     template: '%s',
-    default: 'NyumbaFind — Find Verified Rentals in Nairobi',
+    default: 'NyumbaFind — Find Verified Rentals in Kenya',
   },
-  description: 'Real photos. Real prices. No broker fees. Browse verified rental properties across Nairobi.',
+  description: 'Real photos. Real prices. No broker fees. Browse verified rental properties across Kenya.',
 };
 
 export default function RootLayout({

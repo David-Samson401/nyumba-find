@@ -3,7 +3,7 @@ import Header from '@/app/components/header'
 
 export const metadata: Metadata = {
   title: 'Map View — NyumbaFind',
-  description: 'Browse all rental listings on an interactive map of Nairobi',
+  description: 'Browse all rental listings on an interactive map of Kenya',
 }
 
 export default function MapLayout({ children }: { children: React.ReactNode }) {

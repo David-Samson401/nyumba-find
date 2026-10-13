@@ -8,7 +8,7 @@
   --muted: #f3f1ed;
   --muted-foreground: #6b6b6b;
   --border: #e8e4df;
-  --primary: #1d4ed8;
+  --primary: #c2410c;
   --primary-foreground: #ffffff;
   --secondary: #f3f1ed;
   --secondary-foreground: #1f2937;
@@ -17,8 +17,23 @@
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --input: #e8e4df;
-  --ring: #1d4ed8;
+  --ring: #c2410c;
   --warm: #c2410c;
+}
+
+@theme {
+  /* Override Tailwind's blue palette with terracotta */
+  --color-blue-50: #fdf5f1;
+  --color-blue-100: #fae4d6;
+  --color-blue-200: #f4c7a9;
+  --color-blue-300: #eca271;
+  --color-blue-400: #e27a45;
+  --color-blue-500: #d65a26;
+  --color-blue-600: #c2410c;
+  --color-blue-700: #9f340f;
+  --color-blue-800: #7f2a10;
+  --color-blue-900: #672310;
+  --color-blue-950: #3a1107;
 }
 
 @theme inline {

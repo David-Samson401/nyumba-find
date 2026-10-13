@@ -1,13 +1,13 @@
 export const WATER_INFO = {
   constant: {
     label: 'Constant water',
-    description: 'Water is available 24/7 from the main supply or a borehole. Nairobi\'s best — most properties with this have a storage tank.',
+    description: 'Water is available 24/7 from the main supply or a borehole. Most properties with this have a storage tank.',
     className: 'bg-green-100 text-green-800',
     dot: 'bg-green-500',
   },
   intermittent: {
     label: 'Intermittent water',
-    description: 'Water flows on a schedule, typically a few hours per day. This is the norm for most Nairobi properties.',
+    description: 'Water flows on a schedule, typically a few hours per day. This is common in many Kenyan properties.',
     className: 'bg-amber-100 text-amber-800',
     dot: 'bg-amber-500',
   },

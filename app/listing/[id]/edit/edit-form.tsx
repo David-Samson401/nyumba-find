@@ -182,7 +182,7 @@ export default function EditListingForm({ listing }: { listing: Listing }) {
               <input
                 type="text" id="location" name="location" required
                 defaultValue={listing.location}
-                placeholder="e.g. Westlands, Nairobi"
+                placeholder="e.g. Kilimani, Nairobi or Milimani, Kisumu"
                 className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>

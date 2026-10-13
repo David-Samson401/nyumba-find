@@ -17,9 +17,9 @@ import {
 import type { Listing, ListingFilters } from '@/app/lib/listings'
 
 export const metadata: Metadata = {
-  title: 'Find Verified Rentals in Nairobi — NyumbaFind',
+  title: 'Find Verified Rentals in Kenya — NyumbaFind',
   description:
-    'Real photos. Real prices. No broker fees. Browse verified rental properties across Nairobi with honest water availability info.',
+    'Real photos. Real prices. No broker fees. Browse verified rental properties across Kenya with honest water availability info.',
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -30,10 +30,13 @@ const VALID_SORT = new Set<string>(['price_asc', 'price_desc'])
 const NEIGHBORHOODS = [
   'Kilimani',
   'Westlands',
-  'Thika',
   'Ruaka',
-  'South B',
-  'Juja',
+  'Thika',
+  'Milimani',
+  'Nyalenda',
+  'Mamboleo',
+  'Kondele',
+  'Riat Hills',
 ]
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -74,17 +77,13 @@ export default async function Home({
   const cursor =
     listings.length > 0 ? getListingCursor(listings[listings.length - 1]) : null
 
-  // Collect active filter params for hidden form inputs
   const hiddenParams: [string, string][] = []
   if (waterFilter) hiddenParams.push(['water', waterFilter])
   if (priceFilter) hiddenParams.push(['price', priceFilter])
   if (bedsFilter) hiddenParams.push(['beds', bedsFilter])
   if (sortOrder) hiddenParams.push(['sort', sortOrder])
 
-  // Determine if any filters are active
   const hasFilters = !!(waterFilter || searchQuery || priceFilter || bedsFilter || sortOrder)
-
-  // ── Filter chip labels & removal URL helper ────────────────────────────────
 
   const PRICE_LABELS: Record<string, string> = {
     under_15k: 'Under KES 15k',
@@ -130,10 +129,8 @@ export default async function Home({
 
   return (
     <div className="relative min-h-screen bg-[#faf8f5]">
-      {/* ── Navbar ── */}
       <Header />
 
-      {/* ── Hero wrapper ── */}
       <section
         className="relative -mt-[57px] overflow-hidden rounded-b-[20px] bg-gray-800 bg-cover bg-center"
         style={{
@@ -141,7 +138,6 @@ export default async function Home({
             'url("https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=1200&q=80&fit=crop&auto=format")',
         }}
       >
-        {/* Gradient overlay for text readability — stronger at top and bottom */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/50" />
         <div
           className="pointer-events-none absolute inset-0"
@@ -150,10 +146,8 @@ export default async function Home({
           }}
         />
 
-        {/* Hero content */}
         <AnimatedHero listingCount={totalCount} />
 
-          {/* Hero search bar */}
           <form method="GET" action="/" className="relative z-10 -mt-4 mb-4 flex w-full justify-center px-4 sm:px-6">
             {hiddenParams.map(([key, val]) => (
               <input key={key} type="hidden" name={key} value={val} />
@@ -163,7 +157,7 @@ export default async function Home({
                 type="search"
                 name="search"
                 defaultValue={searchQuery}
-                placeholder="Search Thika, Kilimani, Westlands…"
+                placeholder="Search Kilimani, Milimani, Westlands…"
                 autoComplete="off"
                 className="w-full border-0 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 sm:px-5 sm:py-3.5"
               />
@@ -178,7 +172,6 @@ export default async function Home({
             </div>
           </form>
 
-          {/* Neighborhood pills */}
           <div className="relative z-10 mb-4 w-full px-4 sm:px-6">
             <div className="flex justify-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:justify-center" style={{ scrollbarWidth: 'none' }}>
               {NEIGHBORHOODS.map((hood) => (
@@ -193,7 +186,6 @@ export default async function Home({
             </div>
           </div>
 
-          {/* Search hint pills */}
           <div className="relative z-10 pb-8 hidden flex-wrap items-center justify-center gap-2 px-4 sm:flex sm:px-6">
             <span className="py-1 text-xs text-white/40">Try:</span>
             <Link
@@ -203,23 +195,22 @@ export default async function Home({
               bedsitter in Kilimani
             </Link>
             <Link
-              href="/?search=under+20k+near+Thika"
-              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 transition hover:bg-white/20"
-            >
-              under 20k near Thika
-            </Link>
-            <Link
               href="/?search=2+bedroom+Westlands"
               className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 transition hover:bg-white/20"
             >
               2 bedroom Westlands
             </Link>
+            <Link
+              href="/?search=house+in+Milimani"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 transition hover:bg-white/20"
+            >
+              house in Milimani
+            </Link>
           </div>
       </section>
 
-      {/* ── Filter bar — outside hero overflow, overlaps hero bottom curve ── */}
       <div className="relative z-20 -mt-2 mx-4 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_-2px_16px_rgba(0,0,0,0.08),0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md sm:mx-6">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
@@ -249,7 +240,6 @@ export default async function Home({
             />
           </div>
 
-          {/* Active filter chips */}
           {chips.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {chips.map((chip) => (
@@ -271,9 +261,7 @@ export default async function Home({
 
       <PageGlow />
 
-      {/* ── Main content ── */}
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {/* ── Error state ── */}
+      <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {error && (
           <div
             role="alert"
@@ -284,7 +272,6 @@ export default async function Home({
           </div>
         )}
 
-        {/* ── Empty state ── */}
         {!error && listings.length === 0 && (
           <div className="flex flex-col items-center justify-center py-28 text-center">
             <span className="mb-4 text-6xl" aria-hidden="true">
@@ -311,7 +298,7 @@ export default async function Home({
                   No listings yet
                 </h2>
                 <p className="mt-1 max-w-xs text-sm text-gray-500">
-                  Be the first to post a property and start reaching potential tenants across Nairobi.
+                  Be the first to post a property and start reaching potential tenants across Kenya.
                 </p>
                 <Link
                   href="/add-listing"
@@ -324,16 +311,14 @@ export default async function Home({
           </div>
         )}
 
-        {/* ── Listings grid ── */}
         {listings.length > 0 && (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {listings.map((listing, i) => (
               <ListingCard key={listing.id} listing={listing} index={i} />
             ))}
           </div>
         )}
 
-        {/* ── Load more ── */}
         {listings.length > 0 && (
           <LoadMore
             key={JSON.stringify(filters)}

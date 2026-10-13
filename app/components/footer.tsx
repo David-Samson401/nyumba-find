@@ -4,7 +4,7 @@ import { MapPin, Mail, Shield, Users } from 'lucide-react'
 export default function Footer() {
   return (
     <footer className="border-t border-[#e8e4df] bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div>
@@ -12,7 +12,7 @@ export default function Footer() {
               Nyumba<span className="text-gray-900">Find</span>
             </Link>
             <p className="mt-3 text-sm leading-relaxed text-gray-500">
-              The trusted platform for finding verified rental properties in Nairobi. No broker fees, real photos, honest water info.
+              The trusted platform for finding verified rental properties in Kenya. No broker fees, real photos, honest water info.
             </p>
           </div>
 
@@ -52,7 +52,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2 text-sm text-gray-600">
                 <MapPin className="h-4 w-4 shrink-0 text-red-400" />
-                Nairobi focused
+                Kenya wide
               </li>
             </ul>
             <div className="mt-4 flex items-center gap-1 text-sm text-gray-500">
