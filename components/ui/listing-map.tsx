@@ -1,6 +1,7 @@
 'use client'
 
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
+import { useEffect } from 'react'
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import Link from 'next/link'
 import 'leaflet/dist/leaflet.css'
@@ -31,17 +32,61 @@ export type MapListing = {
 
 const waterIcons: Record<string, string> = {
   constant: '💧',
-  intermittent: '',
-  none: '️',
+  intermittent: '🌦️',
+  none: '🚱',
 }
 
-export function ListingMap({ listings, center }: { listings: MapListing[]; center?: [number, number] }) {
-  const defaultCenter: [number, number] = center || [-1.2921, 36.8219]
+const KENYA_CENTER: [number, number] = [-0.0236, 37.9062]
+const KENYA_ZOOM = 6
 
+/**
+ * Auto-fit the map to whatever listings are currently visible.
+ * If no listings have coordinates, fall back to Kenya (or the passed center).
+ */
+function FitBounds({
+  listings,
+  fallbackCenter,
+}: {
+  listings: MapListing[]
+  fallbackCenter?: [number, number]
+}) {
+  const map = useMap()
+
+  useEffect(() => {
+    const valid = listings.filter((l) => l.lat != null && l.lng != null)
+
+    if (valid.length === 0) {
+      if (fallbackCenter) {
+        map.setView(fallbackCenter, 12, { animate: true })
+      } else {
+        map.setView(KENYA_CENTER, KENYA_ZOOM, { animate: true })
+      }
+      return
+    }
+
+    if (valid.length === 1) {
+      map.setView([valid[0].lat, valid[0].lng], 14, { animate: true })
+      return
+    }
+
+    const bounds = L.latLngBounds(valid.map((l) => [l.lat, l.lng] as [number, number]))
+    map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14, animate: true })
+  }, [listings, map, fallbackCenter])
+
+  return null
+}
+
+export function ListingMap({
+  listings,
+  center,
+}: {
+  listings: MapListing[]
+  center?: [number, number]
+}) {
   return (
     <MapContainer
-      center={defaultCenter}
-      zoom={12}
+      center={center || KENYA_CENTER}
+      zoom={center ? 12 : KENYA_ZOOM}
       scrollWheelZoom={true}
       className="h-full w-full rounded-2xl z-0"
       zoomControl={false}
@@ -50,6 +95,9 @@ export function ListingMap({ listings, center }: { listings: MapListing[]; cente
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+
+      <FitBounds listings={listings} fallbackCenter={center} />
+
       <MarkerClusterGroup
         chunkedLoading
         maxClusterRadius={50}

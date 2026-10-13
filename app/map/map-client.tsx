@@ -137,17 +137,17 @@ export default function MapPageClient({
             )}
           </div>
           {filters.search && (
-            <div className="mt-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs text-gray-600 shadow-lg backdrop-blur-sm">
-              <span className="font-semibold text-gray-900">{filteredListings.length}</span>{' '}
-              {filteredListings.length === 1 ? 'result' : 'results'} for &ldquo;{filters.search}&rdquo;
-            </div>
-          )}
+  <div className="mt-1.5 inline-block rounded-full bg-white/95 px-3 py-1 text-xs text-gray-600 shadow-md backdrop-blur-sm">
+    <span className="font-semibold text-gray-900">{filteredListings.length}</span>{' '}
+    {filteredListings.length === 1 ? 'result' : 'results'}
+  </div>
+)}
         </div>
 
         {/* Filter toggle button */}
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="pointer-events-auto absolute left-4 top-20 flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-lg ring-1 ring-gray-200 transition hover:bg-gray-50 sm:top-4 sm:left-auto sm:right-[21rem]"
+          className="pointer-events-auto absolute left-4 top-36 flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-lg ring-1 ring-gray-200 transition hover:bg-gray-50 sm:top-4 sm:left-auto sm:right-[21rem]"
         >
           <SlidersHorizontal className="h-4 w-4" />
           Filters
