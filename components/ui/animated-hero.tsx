@@ -26,7 +26,7 @@ export function AnimatedHero({ listingCount }: AnimatedHeroProps) {
   }, [titleNumber, titles])
 
   return (
-    <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-4 pb-6 pt-[113px] text-center sm:px-6 sm:pb-8 sm:pt-[121px]">
+    <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center px-4 pb-6 pt-[113px] text-center sm:px-6 sm:pb-8 sm:pt-[121px]">
       <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl lg:text-5xl max-w-3xl">
         <span>Find </span>
         <span className="relative inline-flex justify-center overflow-hidden text-center align-bottom">
@@ -47,7 +47,7 @@ export function AnimatedHero({ listingCount }: AnimatedHeroProps) {
           ))}
           <span className="invisible">{titles[0]}</span>
         </span>
-        <span className="ml-2">rentals in Nairobi</span>
+        <span className="ml-2">rentals in Kenya</span>
       </h1>
 
       {listingCount != null && listingCount > 0 ? (
