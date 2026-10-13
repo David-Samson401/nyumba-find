@@ -20,3 +20,5 @@ export async function geocodeAddress(query: string): Promise<{ lat: number; lng:
     return null
   }
 }
+
+export const geocodeLocation = geocodeAddress
