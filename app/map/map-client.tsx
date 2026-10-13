@@ -63,7 +63,6 @@ export default function MapPageClient({
 
   const filteredListings = useMemo(() => {
     return listings.filter((l) => {
-      // Search filter
       if (filters.search) {
         const q = filters.search.toLowerCase()
         const matchesSearch =
@@ -71,11 +70,7 @@ export default function MapPageClient({
           l.location.toLowerCase().includes(q)
         if (!matchesSearch) return false
       }
-
-      // Price range
       if (l.price < filters.minPrice || l.price > filters.maxPrice) return false
-
-      // Bedrooms
       if (filters.bedrooms !== null) {
         if (filters.bedrooms === 4) {
           if ((l.bedrooms ?? 0) < 4) return false
@@ -83,13 +78,8 @@ export default function MapPageClient({
           if ((l.bedrooms ?? 0) !== filters.bedrooms) return false
         }
       }
-
-      // Water
       if (filters.water !== 'all' && l.water_availability !== filters.water) return false
-
-      // Neighborhood
       if (filters.neighborhood !== 'all' && l.location !== filters.neighborhood) return false
-
       return true
     })
   }, [listings, filters])
@@ -122,14 +112,23 @@ export default function MapPageClient({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={filters.search}
               onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  ;(e.target as HTMLInputElement).blur()
+                }
+              }}
               placeholder="Search by title or location..."
-              className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm shadow-lg outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-10 text-sm shadow-lg outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             />
             {filters.search && (
               <button
+                type="button"
+                aria-label="Clear search"
                 onClick={() => setFilters((f) => ({ ...f, search: '' }))}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               >
@@ -137,6 +136,12 @@ export default function MapPageClient({
               </button>
             )}
           </div>
+          {filters.search && (
+            <div className="mt-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs text-gray-600 shadow-lg backdrop-blur-sm">
+              <span className="font-semibold text-gray-900">{filteredListings.length}</span>{' '}
+              {filteredListings.length === 1 ? 'result' : 'results'} for &ldquo;{filters.search}&rdquo;
+            </div>
+          )}
         </div>
 
         {/* Filter toggle button */}
@@ -156,13 +161,11 @@ export default function MapPageClient({
         {/* Filter sidebar */}
         {sidebarOpen && (
           <>
-            {/* Backdrop */}
             <div
               className="pointer-events-auto absolute inset-0 bg-black/20 sm:hidden"
               onClick={() => setSidebarOpen(false)}
             />
 
-            {/* Sidebar panel */}
             <div className="pointer-events-auto absolute left-0 top-0 h-full w-80 overflow-y-auto bg-white shadow-2xl sm:relative sm:h-auto sm:w-72 sm:shadow-lg sm:ring-1 sm:ring-gray-200">
               <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-4 py-3">
                 <h3 className="font-semibold text-gray-900">Filters</h3>
@@ -185,7 +188,6 @@ export default function MapPageClient({
               </div>
 
               <div className="space-y-5 p-4">
-                {/* Price Range */}
                 <div>
                   <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Price Range (KSh)
@@ -216,7 +218,6 @@ export default function MapPageClient({
                   </div>
                 </div>
 
-                {/* Bedrooms */}
                 <div>
                   <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Bedrooms
@@ -240,7 +241,6 @@ export default function MapPageClient({
                   </div>
                 </div>
 
-                {/* Water Availability */}
                 <div>
                   <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Water
@@ -260,7 +260,6 @@ export default function MapPageClient({
                   </select>
                 </div>
 
-                {/* Neighborhood */}
                 <div>
                   <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Neighborhood
@@ -281,7 +280,6 @@ export default function MapPageClient({
                   </select>
                 </div>
 
-                {/* Results count */}
                 <div className="rounded-lg bg-gray-50 px-3 py-2 text-center text-sm text-gray-600">
                   <span className="font-semibold text-gray-900">{filteredListings.length}</span> listings found
                 </div>
