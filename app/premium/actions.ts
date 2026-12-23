@@ -3,8 +3,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 
-const TIER_DAYS: Record<string, number> = { basic: 7, premium: 14, ultra: 30 }
-
 function getServerSupabase(accessToken: string) {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,41 +20,14 @@ export async function activateFreeBoost(
   userId: string,
   accessToken: string
 ): Promise<{ success: true } | { error: string }> {
-  const days = TIER_DAYS[tier]
-  if (!days) return { error: 'Invalid boost tier.' }
-
   const supabase = getServerSupabase(accessToken)
 
-  const { data: listing } = await supabase
-    .from('listings')
-    .select('id, landlord_id')
-    .eq('id', listingId)
-    .single()
-
-  if (!listing || listing.landlord_id !== userId) {
-    return { error: 'You do not own this listing.' }
-  }
-
-  const { data: existing } = await supabase
-    .from('boosts')
-    .select('id')
-    .eq('listing_id', listingId)
-    .eq('status', 'active')
-    .limit(1)
-
-  if (existing && existing.length > 0) {
-    return { error: 'This listing already has an active boost.' }
-  }
-
-  await supabase.from('boosts').insert({
-    listing_id: listingId,
-    user_id: userId,
-    tier,
-    starts_at: new Date().toISOString(),
-    expires_at: new Date(Date.now() + days * 86_400_000).toISOString(),
+  // Ownership, tier and duplicate checks all happen inside the database function.
+  const { data: days, error } = await supabase.rpc('activate_free_boost', {
+    p_listing_id: listingId,
+    p_tier: tier,
   })
-
-  await supabase.from('listings').update({ is_featured: true }).eq('id', listingId)
+  if (error) return { error: error.message }
 
   try {
     await supabase.rpc('create_notification', {

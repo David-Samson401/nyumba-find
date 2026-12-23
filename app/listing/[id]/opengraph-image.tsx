@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { createServerClient } from '@/app/lib/supabase/server'
+import { isListingImageUrl } from '@/app/lib/storage-url'
 
 export const alt = 'NyumbaFind rental listing'
 export const size = {
@@ -18,10 +19,12 @@ type ListingOgData = {
 
 async function fetchHeroImage(url: string): Promise<{ src: string } | null> {
   try {
-    const res = await fetch(url)
+    // Landlords control this URL, so never let the server fetch anything else.
+    if (!isListingImageUrl(url)) return null
+    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000) })
     if (!res.ok) return null
     const contentType = res.headers.get('content-type') ?? 'image/jpeg'
-    if (!contentType.startsWith('image/')) return null
+    if (!/^image\/(jpeg|png|webp)\b/.test(contentType)) return null
     const buffer = await res.arrayBuffer()
     if (buffer.byteLength > 3_500_000) return null
     return { src: `data:${contentType};base64,${Buffer.from(buffer).toString('base64')}` }
