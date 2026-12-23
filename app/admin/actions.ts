@@ -56,8 +56,10 @@ export async function adminDeleteListing(
 ): Promise<{ success: boolean; message: string }> {
   try {
     const { supabase } = await requireAdmin(accessToken)
-    const { error } = await supabase.from('listings').delete().eq('id', listingId)
+    // Row-level security skips rows silently, so check that one was really deleted.
+    const { data, error } = await supabase.from('listings').delete().eq('id', listingId).select('id')
     if (error) return { success: false, message: error.message }
+    if (!data?.length) return { success: false, message: 'Listing not found or could not be deleted.' }
     revalidatePath('/admin')
     revalidatePath('/admin/listings')
     revalidatePath('/')
@@ -77,8 +79,10 @@ export async function adminUpdateListingStatus(
   }
   try {
     const { supabase } = await requireAdmin(accessToken)
-    const { error } = await supabase.from('listings').update({ status }).eq('id', listingId)
+    // Row-level security skips rows silently, so check that one was really updated.
+    const { data, error } = await supabase.from('listings').update({ status }).eq('id', listingId).select('id')
     if (error) return { success: false, message: error.message }
+    if (!data?.length) return { success: false, message: 'Listing not found or could not be updated.' }
     revalidatePath('/admin/listings')
     revalidatePath('/')
     return { success: true, message: 'Status updated.' }
