@@ -15,7 +15,7 @@ export type DashboardListing = {
   location: string
   images: string[]
   status: 'available' | 'occupied' | 'pending'
-  views_count: number
+  views: number
   created_at: string
   expires_at: string | null
   landlord_id: string | null
@@ -70,7 +70,7 @@ export default function DashboardPage() {
   }, [user?.id])
 
   const activeListings = listings.filter((l) => l.status === 'available')
-  const totalViews = listings.reduce((sum, l) => sum + (l.views_count ?? 0), 0)
+  const totalViews = listings.reduce((sum, l) => sum + (l.views ?? 0), 0)
   const inquiryRate = listings.length > 0 ? Math.round((activeListings.length / listings.length) * 100) : 0
 
   return (
