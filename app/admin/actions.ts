@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
+import { deleteListingPhotos } from '@/app/lib/delete-listing-photos'
 
 function adminClient(accessToken: string) {
   return createClient(
@@ -57,9 +58,10 @@ export async function adminDeleteListing(
   try {
     const { supabase } = await requireAdmin(accessToken)
     // Row-level security skips rows silently, so check that one was really deleted.
-    const { data, error } = await supabase.from('listings').delete().eq('id', listingId).select('id')
+    const { data, error } = await supabase.from('listings').delete().eq('id', listingId).select('images')
     if (error) return { success: false, message: error.message }
     if (!data?.length) return { success: false, message: 'Listing not found or could not be deleted.' }
+    await deleteListingPhotos(supabase, data[0].images)
     revalidatePath('/admin')
     revalidatePath('/admin/listings')
     revalidatePath('/')

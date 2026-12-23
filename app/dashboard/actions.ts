@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
+import { deleteListingPhotos } from '@/app/lib/delete-listing-photos'
 
 const VALID_STATUSES = new Set(['available', 'occupied', 'pending'])
 
@@ -49,12 +50,16 @@ export async function deleteListing(listingId: string, accessToken: string): Pro
     }
   )
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('listings')
     .delete()
     .eq('id', listingId)
+    .select('images')
 
   if (error) throw new Error(error.message)
+  if (!data.length) throw new Error('Listing not found or could not be deleted.')
+
+  await deleteListingPhotos(supabase, data[0].images)
 
   revalidatePath('/dashboard')
 }
