@@ -175,7 +175,7 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
           <path d="M10 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
           <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clipRule="evenodd" />
         </svg>
-        <span>{listing.views_count ?? 0}</span>
+        <span>{listing.views ?? 0}</span>
       </div>
 
       <div className="hidden items-center gap-1 text-sm text-gray-500 lg:flex lg:w-20 lg:justify-center">
@@ -183,7 +183,7 @@ export default function ListingRow({ listing, onDeleted, onStatusChange }: Listi
           <path d="M10 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
           <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clipRule="evenodd" />
         </svg>
-        <span>{listing.views_count ?? 0}</span>
+        <span>{listing.views ?? 0}</span>
       </div>
 
       <span className="hidden text-sm text-gray-400 lg:block lg:w-24 lg:text-center">

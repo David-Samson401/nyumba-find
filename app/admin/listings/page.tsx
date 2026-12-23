@@ -13,7 +13,7 @@ type AdminListing = {
   location: string
   status: string
   images: string[]
-  views_count: number
+  views: number
   created_at: string
   landlord_id: string | null
 }
@@ -161,7 +161,7 @@ export default function AdminListingsPage() {
                 </select>
 
                 <span className="text-xs text-gray-400">
-                  {listing.views_count ?? 0} views
+                  {listing.views ?? 0} views
                 </span>
 
                 <button
