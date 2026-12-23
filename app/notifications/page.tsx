@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, type JSX } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/app/components/auth-provider'
+import { safeRedirectPath } from '@/app/lib/safe-redirect'
 import BackButton from '@/app/components/back-button'
 import { supabase } from '@/app/lib/supabase/client'
 import { getNotifications, markAsRead as markReadAction, markAllAsRead as markAllReadAction, deleteNotification as deleteNotificationAction, type NotificationItem } from './actions'
@@ -185,7 +186,7 @@ export default function NotificationsPage() {
     if (!n.is_read) markAsRead(n.id)
     if (n.type === 'system') return
     if (n.link) {
-      router.push(n.link)
+      router.push(safeRedirectPath(n.link, '/notifications'))
     }
   }
 

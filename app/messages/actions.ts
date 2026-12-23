@@ -57,14 +57,22 @@ export async function createConversation(listingId: string, userId: string, acce
     throw new Error('You cannot contact yourself')
   }
 
-  const { data: conv, error: convError } = await supabase
+  // Insert if missing, then read back: conversations cannot be updated by users.
+  const { error: insertError } = await supabase
     .from('conversations')
     .upsert({
       listing_id: listingId,
       tenant_id: userId,
       landlord_id: listing.landlord_id,
-    }, { onConflict: 'listing_id,tenant_id' })
+    }, { onConflict: 'listing_id,tenant_id', ignoreDuplicates: true })
+
+  if (insertError) throw new Error(`Conversation error: ${insertError.message}`)
+
+  const { data: conv, error: convError } = await supabase
+    .from('conversations')
     .select('id')
+    .eq('listing_id', listingId)
+    .eq('tenant_id', userId)
     .single()
 
   if (convError || !conv) {
@@ -77,6 +85,7 @@ export async function createConversation(listingId: string, userId: string, acce
     .eq('conversation_id', conv.id)
     .limit(1)
 
+  // The landlord is notified by a database trigger on messages.
   if (!existingMsg || existingMsg.length === 0) {
     const { error: msgError } = await supabase.from('messages').insert({
       conversation_id: conv.id,
@@ -85,18 +94,6 @@ export async function createConversation(listingId: string, userId: string, acce
     })
     if (msgError) {
       console.error('[createConversation] message insert error:', msgError.message)
-    }
-
-    try {
-      await supabase.rpc('create_notification', {
-        p_user_id: listing.landlord_id,
-        p_type: 'inquiry',
-        p_title: 'New inquiry',
-        p_description: `Someone is interested in "${listing.title}"`,
-        p_link: `/messages?c=${conv.id}`,
-      })
-    } catch (e: unknown) {
-      console.error('[createConversation] notification error:', e instanceof Error ? e.message : e)
     }
   }
 
@@ -177,27 +174,7 @@ export async function sendMessage(conversationId: string, content: string, userI
 
   if (error) throw new Error(error.message)
 
-  const { data: conv } = await supabase
-    .from('conversations')
-    .select('tenant_id, landlord_id')
-    .eq('id', conversationId)
-    .single()
-
-  if (conv) {
-    const recipientId = conv.tenant_id === userId ? conv.landlord_id : conv.tenant_id
-    try {
-      await supabase.rpc('create_notification', {
-        p_user_id: recipientId,
-        p_type: 'message',
-        p_title: 'New message',
-        p_description: trimmed.slice(0, 100) + (trimmed.length > 100 ? '...' : ''),
-        p_link: `/messages?c=${conversationId}`,
-      })
-    } catch (e: unknown) {
-      console.error('[sendMessage] notification error:', e instanceof Error ? e.message : e)
-    }
-  }
-
+  // The recipient is notified by a database trigger on messages.
   revalidatePath('/messages')
 }
 

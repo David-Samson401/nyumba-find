@@ -41,7 +41,7 @@ type LandlordProfile = {
   avatar_url: string | null
   location: string | null
   created_at: string | null
-  phone_visible: boolean
+  has_contact: boolean
 }
 
 type LandlordResponseStats = {
@@ -79,7 +79,7 @@ function isProfileComplete(profile: LandlordProfile): boolean {
   return Boolean(
     profile.full_name?.trim() &&
       profile.location?.trim() &&
-      (profile.phone?.trim() || profile.whatsapp?.trim())
+      profile.has_contact
   )
 }
 
@@ -175,12 +175,10 @@ export default async function ListingDetailPage({
   let landlord: LandlordProfile | null = null
   let responseStats: LandlordResponseStats | null = null
   if (typed.landlord_id) {
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('full_name, phone, whatsapp, avatar_url, location, created_at, phone_visible')
-      .eq('id', typed.landlord_id)
-      .maybeSingle()
-    landlord = profileData as LandlordProfile | null
+    const { data: profileData } = await supabase.rpc('get_public_landlord_profile', {
+      p_landlord_id: typed.landlord_id,
+    })
+    landlord = (profileData as LandlordProfile[] | null)?.[0] ?? null
 
     const { data: statsData } = await supabase.rpc('get_landlord_response_stats', {
       p_landlord_id: typed.landlord_id,
@@ -194,7 +192,7 @@ export default async function ListingDetailPage({
       <ViewTracker listingId={typed.id} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       {/* Navbar */}
       <Header />
@@ -348,9 +346,9 @@ export default async function ListingDetailPage({
                     </div>
                   </div>
 
-                  {(landlord.phone_visible && landlord.phone) || landlord.whatsapp ? (
+                  {landlord.phone || landlord.whatsapp ? (
                     <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-200 pt-4">
-                      {landlord.phone_visible && landlord.phone && (
+                      {landlord.phone && (
                         <a
                           href={`tel:${landlord.phone}`}
                           className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"

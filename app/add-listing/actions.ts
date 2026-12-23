@@ -4,27 +4,13 @@ import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { geocodeLocation } from '@/lib/geocode'
+import { isListingImageUrl } from '@/app/lib/storage-url'
 
 export type ListingFormState = {
   success: boolean
   message: string
   duplicates?: { id: string; title: string; created_at: string }[]
 } | null
-
-function isValidStorageUrl(url: string): boolean {
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const storageHost = new URL(supabaseUrl).hostname
-    const parsed = new URL(url)
-    return (
-      parsed.hostname === storageHost &&
-      parsed.pathname.startsWith('/storage/v1/object/public/listing-images/') &&
-      parsed.pathname.length > 50
-    )
-  } catch {
-    return false
-  }
-}
 
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -128,7 +114,7 @@ export async function createListing(
     }
   }
 
-  const validImages = images.filter(isValidStorageUrl)
+  const validImages = images.filter(isListingImageUrl)
   const invalidCount = images.length - validImages.length
 
   if (invalidCount > 0) {
@@ -281,7 +267,7 @@ export async function updateListing(
     } catch {}
   }
 
-  const validImages = images.filter(isValidStorageUrl)
+  const validImages = images.filter(isListingImageUrl)
   if (images.length > 0 && validImages.length !== images.length) {
     return {
       success: false,
